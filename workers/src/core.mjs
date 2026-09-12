@@ -6,6 +6,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{1
 export const assert = (ok, message) => { if (!ok) throw new Error(message); };
 export const roundOf = ms => Math.floor(ms / 21600000);
 export const bucketOf = id => parseInt(id.slice(3, 11), 16) % 144;
+export function parseWorkerId(value) {
+  assert(value === "0" || value === "1" || value === 0 || value === 1, "Invalid WORKER_ID");
+  return Number(value);
+}
 export const stamp = value => {
   assert(typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value), "Invalid time");
   const n = Date.parse(value);
@@ -95,10 +99,11 @@ export async function checkedFile(repo, commit, path, meta, read = readBytes, ma
 }
 
 export async function loadWork(env, scheduledTime, {read = readBytes, now = Date.now} = {}) {
-  const worker = Number(env.WORKER_ID), repo = env.REPOSITORY;
-  assert(worker === 0 || worker === 1, "Invalid WORKER_ID");
+  const worker = parseWorkerId(env.WORKER_ID), repo = env.REPOSITORY;
   assert(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo), "Invalid repository");
-  assert(Number.isFinite(scheduledTime) && scheduledTime <= now() + 300000 && now() - scheduledTime < 120000, "Stale scheduled invocation");
+  const invokedAt = now();
+  assert(Number.isSafeInteger(scheduledTime) && scheduledTime >= 0 &&
+    scheduledTime <= invokedAt + 300000 && invokedAt - scheduledTime <= 10800000, "Stale scheduled invocation");
   const slot = Math.floor((scheduledTime % 21600000) / 300000), bucket = worker * 72 + slot;
   const index = parse(await read(`https://raw.githubusercontent.com/${repo}/main/pool/latest.json`, 65536));
   assert(index.kind === "vpngate-pool" && index.schema_version === 1 && SHA.test(index.data_commit), "Unsupported pool index");
@@ -116,7 +121,10 @@ export async function loadWork(env, scheduledTime, {read = readBytes, now = Date
   for (const target of work.targets) { validateTarget(target); assert(bucketOf(target.id) === bucket, "Wrong target bucket"); }
   for (const target of plan.controls) { validateTarget(target); assert(target.endpoints.length === 1 && target.last_seen_at === index.source_fetched_at, "Invalid control"); }
   assert(new Set(work.targets.map(t => t.id)).size === work.targets.length, "Duplicate bucket node");
-  return {targets: work.targets, controls: plan.controls, worker_id: worker, bucket, round: roundOf(scheduledTime),
+  // Keep the scheduled bucket, but record the actual observation round. A delayed
+  // invocation must never manufacture a failure for a round that already ended.
+  return {targets: work.targets, controls: plan.controls, worker_id: worker, bucket, round: roundOf(now()),
+    scheduled_at: new Date(scheduledTime).toISOString(),
     data_commit: index.data_commit, plan_sha256: meta.sha256, bucket_sha256: part.sha256};
 }
 
@@ -126,34 +134,41 @@ export function classify(error) {
   return /\b(econnrefused|connection refused)\b/.test(message) ? "refused" : "platform";
 }
 
-export async function connectOnce(endpoint, connect, {timeout = 3000, now = Date.now} = {}) {
+export async function connectOnce(endpoint, connect,
+  {timeout = 3000, now = Date.now, closeTimeout = 100, onUnclosed = () => {}} = {}) {
   const base = {ip: endpoint.ip, port: endpoint.port};
   if (!publicIP(endpoint.ip) || !Number.isInteger(endpoint.port) || endpoint.port < 1 || endpoint.port > 65535 || endpoint.port === 25)
     return {...base, status: "unknown", error: "unsupported", connect_ms: null};
-  let socket, timer;
+  let socket, timer, result;
   const started = now();
   try {
     socket = connect({hostname: endpoint.ip, port: endpoint.port}, {secureTransport: "off", allowHalfOpen: false});
     socket.closed.catch(() => {});
     const deadline = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("probe_timeout")), timeout); });
     await Promise.race([socket.opened, deadline]);
-    return {...base, status: "reachable", error: null, connect_ms: Math.max(0, Math.min(3000, Math.round(now() - started)))};
+    result = {...base, status: "reachable", error: null, connect_ms: Math.max(0, Math.min(3000, Math.round(now() - started)))};
   } catch (error) {
     const reason = error?.message === "probe_timeout" ? "timeout" : classify(error);
-    return {...base, status: reason === "platform" ? "unknown" : "unreachable", error: reason, connect_ms: null};
+    result = {...base, status: reason === "platform" ? "unknown" : "unreachable", error: reason, connect_ms: null};
   } finally {
     clearTimeout(timer);
     if (socket) {
-      // close() aborts the socket; a rejected or stuck completion must not hold
-      // the entire batch open. Both socket promises already have rejection handlers.
+      // workerd may wait for opened before close() releases the connection. Keep
+      // this lane occupied until closure is confirmed or the batch is stopped.
       let closingTimer;
+      let confirmed = false;
       try {
-        await Promise.race([Promise.resolve(socket.close()),
-          new Promise(resolve => { closingTimer = setTimeout(resolve, 100); })]);
-      } catch { /* A failed close is already an unknown/failed connection. */ }
+        confirmed = await Promise.race([Promise.resolve(socket.close()).then(() => true),
+          new Promise(resolve => { closingTimer = setTimeout(() => resolve(false), closeTimeout); })]);
+      } catch { /* Rejection does not confirm that the connection slot was released. */ }
       finally { clearTimeout(closingTimer); }
+      if (!confirmed) {
+        onUnclosed();
+        result = {...base, status: "unknown", error: "platform", connect_ms: null};
+      }
     }
   }
+  return result;
 }
 
 function outcome(target, results) {
@@ -178,11 +193,12 @@ export async function runBatch(work, connect, {now = Date.now, attempt = connect
   work.controls.forEach(add);
   for (const target of due) if (chosen.length < maxTargets && add(target)) chosen.push(target);
   const queue = [...jobs.values()], results = new Map();
-  let next = 0;
+  let next = 0, unclosedSockets = 0;
+  const onUnclosed = () => { unclosedSockets++; };
   await Promise.all(Array.from({length: 4}, async () => {
-    while (next < queue.length && now() - started <= budget - 3000) {
+    while (!unclosedSockets && next < queue.length && now() - started <= budget - 3000) {
       const endpoint = queue[next++];
-      const result = await attempt(endpoint, connect, {now});
+      const result = await attempt(endpoint, connect, {now, onUnclosed});
       results.set(`${endpoint.ip}:${endpoint.port}`, result);
     }
   }));
@@ -192,9 +208,11 @@ export async function runBatch(work, connect, {now = Date.now, attempt = connect
   const guarded = !controls.some(r => r.status === "reachable") ||
     (complete.length >= 10 && complete.filter(r => r.status === "unreachable").length / complete.length >= .8);
   return {schema_version: 1, batch_id: crypto.randomUUID(), worker_id: work.worker_id, bucket: work.bucket, round: work.round,
+    scheduled_at: work.scheduled_at,
     data_commit: work.data_commit, plan_sha256: work.plan_sha256, bucket_sha256: work.bucket_sha256,
     started_at: new Date(started).toISOString(), finished_at: new Date(now()).toISOString(),
     results: targetResults, controls, guarded, completed: complete.length,
+    stop_reason: unclosedSockets ? "socket_close_unconfirmed" : null, unclosed_sockets: unclosedSockets,
     deferred: due.length - chosen.length + targetResults.filter(r => r.endpoints.some(e => e.error === "budget")).length};
 }
 
@@ -206,7 +224,7 @@ export async function scheduled(controller, env, connect, dependencies = {}) {
   assert(new TextEncoder().encode(body).length <= 65536, "Result batch exceeds limit");
   await env.RESULTS.put(`results/${batch.round}/${batch.batch_id}`, body, {expirationTtl: 259200});
   return {status: "stored", batch_id: batch.batch_id, bucket: batch.bucket, completed: batch.completed,
-    deferred: batch.deferred, guarded: batch.guarded};
+    deferred: batch.deferred, guarded: batch.guarded, stop_reason: batch.stop_reason, unclosed_sockets: batch.unclosed_sockets};
 }
 
 async function authorized(request, secret) {
@@ -220,7 +238,10 @@ async function authorized(request, secret) {
 
 export async function serve(request, env, now = Date.now) {
   const response = (value, status = 200) => Response.json(value, {status, headers: {"Cache-Control": "no-store"}});
-  if (env.WORKER_ID !== "0") return response({error: "not_found"}, 404);
+  let worker;
+  try { worker = parseWorkerId(env.WORKER_ID); }
+  catch { return response({error: "invalid_worker_id"}, 500); }
+  if (worker !== 0) return response({error: "not_found"}, 404);
   if (!await authorized(request, env.PROBE_READ_TOKEN)) return response({error: "unauthorized"}, 401);
   if (request.method !== "GET") return response({error: "method_not_allowed"}, 405);
   const url = new URL(request.url);
