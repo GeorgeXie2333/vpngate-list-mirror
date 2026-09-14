@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VPN Gate probe result batch v2",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "batch_id",
+    "worker_id",
+    "round",
+    "data_commit",
+    "plan_sha256",
+    "started_at",
+    "finished_at",
+    "results",
+    "controls",
+    "guarded",
+    "completed",
+    "deferred",
+    "scheduled_at",
+    "task_slot",
+    "task_path",
+    "task_sha256",
+    "task_manifest_sha256"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "batch_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "worker_id": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "round": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000000
+    },
+    "data_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "plan_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+    },
+    "finished_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+    },
+    "scheduled_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Original scheduled time; round describes actual probe execution."
+    },
+    "stop_reason": {
+      "enum": [
+        null,
+        "socket_close_unconfirmed"
+      ]
+    },
+    "unclosed_sockets": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4
+    },
+    "attempted_endpoints": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 40,
+      "description": "Unique endpoint attempts processed, including locally rejected unsupported targets."
+    },
+    "budget_exhausted": {
+      "type": "boolean"
+    },
+    "endpoint_error_counts": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "timeout",
+          "refused",
+          "platform",
+          "unsupported",
+          "budget"
+        ]
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 40
+      }
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "$ref": "../../pool/v1/common.schema.json#/$defs/result"
+      },
+      "maxItems": 40
+    },
+    "controls": {
+      "type": "array",
+      "items": {
+        "$ref": "../../pool/v1/common.schema.json#/$defs/result"
+      },
+      "maxItems": 5
+    },
+    "guarded": {
+      "type": "boolean"
+    },
+    "completed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 40
+    },
+    "deferred": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5000
+    },
+    "recovered_sockets": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 40,
+      "description": "Reserved slots reused only after positive closure confirmation."
+    },
+    "task_slot": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000000000
+    },
+    "task_path": {
+      "type": "string",
+      "pattern": "^pool/tasks/[01]-[0-9]+\\.json$"
+    },
+    "task_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "task_manifest_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "additionalProperties": true
+}

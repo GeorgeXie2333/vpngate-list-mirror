@@ -70,7 +70,10 @@
       "description": "Original scheduled time; round describes actual probe execution."
     },
     "stop_reason": {
-      "enum": [null, "socket_close_unconfirmed"]
+      "enum": [
+        null,
+        "socket_close_unconfirmed"
+      ]
     },
     "unclosed_sockets": {
       "type": "integer",
@@ -83,13 +86,25 @@
       "maximum": 40,
       "description": "Unique endpoint attempts processed, including locally rejected unsupported targets."
     },
-    "budget_exhausted": {"type": "boolean"},
+    "budget_exhausted": {
+      "type": "boolean"
+    },
     "endpoint_error_counts": {
       "type": "object",
       "propertyNames": {
-        "enum": ["timeout", "refused", "platform", "unsupported", "budget"]
+        "enum": [
+          "timeout",
+          "refused",
+          "platform",
+          "unsupported",
+          "budget"
+        ]
       },
-      "additionalProperties": {"type": "integer", "minimum": 0, "maximum": 40}
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 40
+      }
     },
     "results": {
       "type": "array",
@@ -117,6 +132,12 @@
       "type": "integer",
       "minimum": 0,
       "maximum": 5000
+    },
+    "recovered_sockets": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 40,
+      "description": "Reserved slots reused only after positive closure confirmation."
     }
   },
   "additionalProperties": true
