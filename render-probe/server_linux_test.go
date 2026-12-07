@@ -12,7 +12,10 @@ import (
 	"io"
 	"math/big"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"os/exec"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -40,6 +43,18 @@ func TestExhaustedEgressBudgetDefersUnstartedNodes(t *testing.T) {
 	rows := s.runSet(context.Background(), "", nodes, func() bool { return false })
 	if len(rows) != 0 {
 		t.Fatal("unstarted nodes produced probe results")
+	}
+}
+
+func TestUnauthenticatedTriggerDoesNotReadBody(t *testing.T) {
+	s := service{triggerToken: strings.Repeat("a", 32)}
+	body := strings.NewReader("the service must leave these bytes unread")
+	length := body.Len()
+	request := httptest.NewRequest(http.MethodPost, "/v1/run", body)
+	response := httptest.NewRecorder()
+	s.start(response, request)
+	if response.Code != http.StatusUnauthorized || response.Body.Len() != 0 || body.Len() != length {
+		t.Fatal("unauthenticated request consumed a body or returned extra data")
 	}
 }
 
