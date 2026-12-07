@@ -2,6 +2,8 @@
 
 TCP 和 UDP 由同一个免费 Web Service 探测。外层是 usque 的 WARP HTTP/2 连接，内层是标准 OpenVPN 2.7 会话。OpenVPN 最多等待 15 秒，连接后从对应隧道解析并请求 `https://cp.cloudflare.com/generate_204`，限时 5 秒。只有 TLS 校验成功且返回空正文的 HTTP 204 才记录为 `verified`。CPU 和流量容量以 Render 实测为准。
 
+构建镜像时会给 OpenVPN 2.7.10 应用一个小补丁。每条 UDP 会话先绑定自己的本地套接字，再在 SOCKS5 `UDP ASSOCIATE` 中声明实际地址和端口，使 usque v4.2.1 能识别并发会话的数据报。
+
 ## 部署顺序
 
 1. 将本次代码部署到默认分支。用 [render.yaml](../render.yaml) 创建 **Free** Docker Web Service，根目录为 `render-probe`。这个目录会限定自动部署范围，数据快照发布不会触发镜像构建。启动前用同版本 usque 注册一次 WARP Free，在 Render 增加名为 `usque.json` 的 Secret File，放入生成的配置。配置含设备私钥。
