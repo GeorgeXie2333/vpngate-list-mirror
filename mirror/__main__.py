@@ -37,6 +37,11 @@ def summary(report):
             for key, value in diagnostics.items():
                 display = json.dumps(value, sort_keys=True) if isinstance(value, dict) else str(value)
                 lines.append(f"| {html.escape(key)} | {html.escape(display)} |")
+        coverage = report.get("pool", {}).get("vpn_coverage")
+        if coverage:
+            lines.extend(["", "### Render VPN coverage (rolling 12 hours)", "",
+                          "| Metric | Value |", "| --- | --- |"])
+            lines.extend(f"| {name} | {value} |" for name, value in coverage.items())
         with open(path, "a", encoding="utf-8", newline="\n") as output:
             output.write("\n".join(lines) + "\n")
 
@@ -155,6 +160,8 @@ def main(argv=None):
                                  token=os.environ["GH_TOKEN"],
                                  pool_enabled=os.environ.get("POOL_ENABLED", "true").lower() != "false",
                                  tcp_prune=os.environ.get("TCP_PRUNE_ENABLED", "true").lower() != "false",
+                                 render=os.environ.get("RENDER_PROBE_ENABLED", "false").lower() == "true",
+                                 vpn_prune=os.environ.get("VPN_PRUNE_ENABLED", "false").lower() == "true",
                                  result_reader=lambda processed: collect_batches(
                                      os.environ.get("PROBE_RESULTS_URL", ""), os.environ.get("PROBE_READ_TOKEN", ""),
                                      fetched_at, processed)))

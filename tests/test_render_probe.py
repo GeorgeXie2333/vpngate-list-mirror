@@ -1,0 +1,96 @@
+import unittest
+import uuid
+from datetime import datetime, timedelta, timezone
+
+from mirror.render_probe import BATCH_SIZE, coverage, merge, selectable, verify_state
+from mirror.pool import build_pool, utc_round, verify_pool
+from mirror.snapshot import parse_json
+from test_pool import source, RUN_URL
+
+
+def timestamp(value):
+    return value.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+NOW = datetime(2026, 12, 7, tzinfo=timezone.utc)
+HASH = "a" * 64
+
+
+def node(i, protocol="udp"):
+    return {"id": f"v1:{i:064x}", "openvpn_config_sha256": HASH, "probe_reason": protocol,
+            "first_seen_at": timestamp(NOW - timedelta(days=4)),
+            "last_seen_at": timestamp(NOW - timedelta(days=4)), "present_in_latest_source": False}
+
+
+def batch(row, instant, status, *, attempted=True, config=HASH):
+    at = timestamp(instant)
+    return {"schema_version": 3, "batch_id": str(uuid.uuid4()), "round": utc_round(at),
+            "started_at": at, "finished_at": at, "results": [
+                {"id": row["id"], "config_sha256": config, "protocol": row["probe_reason"],
+                 "checked_at": at, "attempted": attempted, "status": status,
+                 "stage": {"verified": "connected", "failed": "openvpn", "unknown": "warp"}[status],
+                 "connect_ms": 20 if status == "verified" else None,
+                 "https_ms": 456 if status == "verified" else None}]}
+
+
+class RenderProbeTests(unittest.TestCase):
+    def test_pool_publication_includes_verifiable_task_and_current_results(self):
+        at = timestamp(NOW)
+        original = build_pool(source(), at, render=True)
+        task = parse_json(original.files["pool/render-task.json"])
+        self.assertEqual(len(task["targets"]), 2)
+        catalog = parse_json(original.files["pool/servers.json"])
+        row = catalog["servers"][0]
+        next_time = NOW + timedelta(minutes=30)
+        result = batch(row, next_time, "verified", config=row["openvpn_config_sha256"])
+        updated = build_pool(source(), timestamp(next_time), previous=original.files, render=True, batches=[result])
+        index = updated.index("a" * 40, timestamp(next_time), timestamp(next_time), RUN_URL)
+        self.assertEqual(updated.report["vpn_coverage"]["verified"], 1)
+        verify_pool(index, updated.files)
+
+    def test_rolling_window_covers_5000_after_a_missed_batch(self):
+        nodes = {r["id"]: r for r in (node(i, ("tcp", "udp")[i % 2]) for i in range(5000))}
+        for slot in range(96):
+            now = NOW + timedelta(minutes=30 * slot)
+            work = selectable(nodes.values(), now)
+            self.assertLessEqual(len(work), BATCH_SIZE)
+            if slot != 9:
+                for row in work:
+                    row["vpn_probe"] = {"config_sha256": HASH, "attempted_at": timestamp(now), "status": "verified"}
+            if slot >= 23:
+                self.assertEqual(coverage(nodes.values(), timestamp(now))["attempted_12h"], 5000)
+
+    def test_provisional_progress_and_final_failure_are_idempotent(self):
+        row = node(0)
+        nodes, processed = {row["id"]: row}, {}
+        for round_id in range(3):
+            at = NOW + timedelta(hours=12 * round_id)
+            first = batch(row, at, "unknown")
+            merge(nodes, [first], processed, timestamp(at), True)
+            self.assertIn(row["id"], nodes)
+            final = batch(row, at, "failed")
+            merge(nodes, [final, final], processed, timestamp(at), True)
+            if round_id < 2:
+                self.assertEqual(row["vpn_probe"]["consecutive_failures"], round_id + 1)
+                verify_state(row, timestamp(at))
+        self.assertEqual(nodes, {})
+
+    def test_config_mismatch_and_guarded_attempt_do_not_delete(self):
+        row = node(0)
+        nodes, processed = {row["id"]: row}, {}
+        for round_id in range(4):
+            at = NOW + timedelta(hours=12 * round_id)
+            merge(nodes, [batch(row, at, "failed", config="b" * 64),
+                          batch(row, at, "unknown", attempted=False)], processed, timestamp(at), True)
+        self.assertEqual(row["vpn_probe"]["consecutive_failures"], 0)
+        self.assertEqual(coverage(nodes.values(), timestamp(at))["attempted_12h"], 0)
+
+    def test_late_success_wins_in_same_round(self):
+        row = node(0)
+        nodes, processed = {row["id"]: row}, {}
+        late = NOW + timedelta(minutes=30)
+        merge(nodes, [batch(row, late, "failed")], processed, timestamp(late), False)
+        merge(nodes, [batch(row, NOW, "verified")], processed, timestamp(late), False)
+        self.assertEqual(row["vpn_probe"]["status"], "verified")
+        self.assertEqual(row["vpn_probe"]["attempted_at"], timestamp(late))
+        self.assertEqual(row["vpn_probe"]["consecutive_failures"], 0)

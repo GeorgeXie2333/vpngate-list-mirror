@@ -1,0 +1,19 @@
+# 部署 Render VPN 探测
+
+TCP 和 UDP 由同一个免费 Web Service 探测。外层是 usque 的 WARP HTTP/2 连接，内层是标准 OpenVPN 2.7 会话。OpenVPN 最多等待 15 秒，连接后从对应隧道解析并请求 `https://cp.cloudflare.com/generate_204`，限时 5 秒。只有 TLS 校验成功且返回空正文的 HTTP 204 才记录为 `verified`。CPU 和流量容量以 Render 实测为准。
+
+## 部署顺序
+
+1. 将本次代码部署到默认分支。用 [render.yaml](../render.yaml) 创建 **Free** Docker Web Service，根目录为 `render-probe`。这个目录会限定自动部署范围，数据快照发布不会触发镜像构建。启动前用同版本 usque 注册一次 WARP Free，在 Render 增加名为 `usque.json` 的 Secret File，放入生成的配置。配置含设备私钥。
+2. 保留探测 Worker 0 和原有 KV 绑定。部署新 Worker 后，将它的定时器调为 `14,44 * * * *`（UTC），暂停另一个 TCP 探测 Worker 的定时器。设置 `RENDER_PROBE_URL` 为 Render 的 HTTPS origin。将 Worker 0 的 HTTPS origin 填入 Render 的 `WORKER_RESULTS_ORIGIN`。负责触发 GitHub Actions 的定时器继续在原时段运行。
+3. 分别生成两个至少 32 字符的秘密。Worker 0 与 Render 同时配置相同的 `RENDER_TRIGGER_TOKEN` 和 `RENDER_WRITE_TOKEN`。原有 `PROBE_READ_TOKEN` 和 `PROBE_RESULTS_URL` 继续只供 GitHub Actions 读取已完成分片。Render 的 `/v1/run` 仅接受定时器提供的固定仓库任务引用。
+4. 设置 GitHub 仓库变量 `RENDER_PROBE_ENABLED=true`、`VPN_PRUNE_ENABLED=false`，运行一次已有同步流程发布首个 Render 任务。Worker 日志应出现 `render_accepted`。Render 启动完成后应输出已派发、实际尝试、验证成功和可累计失败数。下一次同步摘要的 `pool.vpn_coverage` 按 12 小时窗口统计结果；只有实际尝试计入覆盖。
+
+## 验收
+
+- 先以可控的 TCP、UDP OpenVPN 节点做端到端验证。断开 VPN、保留 WARP 时，HTTPS 必须失败。对照节点须来自包含该节点的池，任务选择优先使用最近通过验证的节点。缺少任何一种协议的成功对照时，该协议仍可记成功，其失败保留为未知。
+- 在连续 48 小时试运行中，从首批 10 个逐步提高 `MAX_TARGETS_PER_RUN` 至 250。记录覆盖率、最早未测节点、冷启动、每批耗时、CPU、内存、KV 错误及工作区公网出站流量。每半小时 250 个名额，稳定后每半小时至少需要约 209 个不同节点完成实际尝试才能覆盖满池。
+- 从 Render 的 Metrics / Billing 记录试运行前后的出站字节，从 GitHub Actions 统计同期实际尝试数。用差值除以尝试数估算每次出站量，再按每日 10,000 次估算整月用量。结合工作区剩余额度及实际每批吞吐计算可持续覆盖；若不足，调低 `MAX_TARGETS_PER_RUN`，记录 12 小时可覆盖数及距 5,000 的差额。Hobby 公网出站额度为工作区共享，账单以 Render 为准。[Render 出站流量](https://render.com/docs/outbound-bandwidth)
+- 通过验收后设置 `VPN_PRUNE_ENABLED=true`。只有上游缺席满 24 小时、连续三个 12 小时轮次均有可累计失败的节点，才会因探测被提前清理。出现持续异常时将该变量改回 `false`，暂停提前清理。
+
+消费者可用 `python examples/consume_pool.py --vpn-verified --country JP` 选取当前配置在最近 12 小时验证成功的节点。结果标记为 `render_warp`，覆盖的是从该探测出口出发的 VPN 连通性。

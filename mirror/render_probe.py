@@ -1,0 +1,200 @@
+"""Plan Render batches and merge tunnel observations independently of TCP pings."""
+
+from datetime import timedelta
+
+from . import MirrorError
+from .pool import BATCH, NODE, digest, integer, require, utc_round
+from .snapshot import json_bytes
+from .validate import parse_utc
+
+TASK = "pool/render-task.json"
+BATCH_SIZE = 250
+WINDOW = timedelta(hours=12)
+LEAD = timedelta(hours=1)
+SLOT_SECONDS = 1800
+PROTOCOLS = {"tcp", "udp"}
+STAGES = {"connected", "openvpn", "https", "warp", "config", "config_fetch", "resource", "control"}
+
+
+def current_probe(row):
+    probe = row.get("vpn_probe") or {}
+    return probe if probe.get("config_sha256") == row["openvpn_config_sha256"] else {}
+
+
+def selectable(rows, now, limit=BATCH_SIZE):
+    def priority(row):
+        probe = current_probe(row)
+        attempted = probe.get("attempted_at")
+        regular = parse_utc(attempted) + WINDOW if attempted else parse_utc(row["first_seen_at"])
+        if not attempted and probe.get("checked_at"):
+            retry = parse_utc(probe["checked_at"]) + LEAD
+            return (1 if retry <= now else 2, retry, row["id"])
+        if regular <= now + LEAD:
+            return (0, regular, row["id"])
+        if attempted and probe.get("status") == "unknown" and now - parse_utc(attempted) >= LEAD:
+            return (1, regular, row["id"])
+        return (2, regular, row["id"])
+
+    ranked = sorted(((priority(row), row) for row in rows), key=lambda item: item[0])
+    return [row for (group, _, _), row in ranked if group < 2][:limit]
+
+
+def make_task(rows, fetched_at):
+    now = parse_utc(fetched_at)
+    eligible = [row for row in rows if row["probe_reason"] in PROTOCOLS]
+
+    def target(row):
+        return {"id": row["id"], "ip": row["ip"], "protocol": row["probe_reason"],
+                "config_sha256": row["openvpn_config_sha256"], "config": row["config"]}
+
+    controls = []
+    for protocol in sorted(PROTOCOLS):
+        candidates = [row for row in eligible if row["probe_reason"] == protocol and
+                      (row["present_in_latest_source"] or current_probe(row).get("status") == "verified")]
+
+        def control_priority(row):
+            success = current_probe(row).get("last_success_at")
+            return (not (success and now - parse_utc(success) <= WINDOW),
+                    -parse_utc(row["last_seen_at"]).timestamp(), row["id"])
+
+        controls.extend(target(row) for row in sorted(candidates, key=control_priority)[:2])
+    # Source fetches start near :29/:59. Pick the cycle the snapshot is preparing.
+    slot = int(now.timestamp() + 300) // SLOT_SECONDS
+    return json_bytes({"schema_version": 1, "slot": slot, "source_fetched_at": fetched_at,
+                       "targets": [target(row) for row in selectable(eligible, now)],
+                       "controls": controls})
+
+
+def check_result(result):
+    require(isinstance(result, dict) and NODE.fullmatch(result["id"]) and
+            digest(result["config_sha256"]) and result["protocol"] in PROTOCOLS, "Invalid VPN probe identity")
+    status, stage = result["status"], result["stage"]
+    require(status in {"verified", "failed", "unknown"} and stage in STAGES and
+            type(result["attempted"]) is bool, "Invalid VPN probe outcome")
+    require(status == "unknown" or result["attempted"], "Missing VPN attempt")
+    require((stage == "connected") == (status == "verified") and
+            (status != "failed" or stage in {"openvpn", "https"}), "Invalid VPN probe stage")
+    for key, limit in (("connect_ms", 15000), ("https_ms", 5000)):
+        if result[key] is not None:
+            integer(result[key], 0, limit, "Invalid VPN timing")
+    require(status != "verified" or (result["connect_ms"] is not None and result["https_ms"] is not None),
+            "Missing successful VPN timing")
+    return parse_utc(result["checked_at"])
+
+
+def merge(nodes, batches, processed, fetched_at, prune):
+    now = parse_utc(fetched_at)
+    events = []
+    invalid = applied = 0
+    for batch in batches:
+        try:
+            key = batch["batch_id"]
+            require(BATCH.fullmatch(key), "Invalid Render batch ID")
+            if key in processed:
+                continue
+            end = parse_utc(batch["finished_at"])
+            start = parse_utc(batch["started_at"])
+            require(now - WINDOW <= end <= now + timedelta(minutes=5) and
+                    0 <= (end - start).total_seconds() <= 15 * 60 and
+                    batch["round"] == utc_round(batch["finished_at"]), "Stale Render batch")
+            rows = batch["results"]
+            require(isinstance(rows, list) and 1 <= len(rows) <= 50, "Invalid Render batch size")
+            times = [check_result(row) for row in rows]
+            require(all(start <= at <= end for at in times) and
+                    len({row["id"] for row in rows}) == len(rows), "Invalid Render batch observations")
+        except (KeyError, ValueError, TypeError, MirrorError):
+            invalid += 1
+            continue
+        processed[key] = batch["round"]
+        applied += 1
+        events.extend(zip(times, rows))
+
+    rank = {"unknown": 0, "failed": 1, "verified": 2}
+    eligible_to_prune = set()
+    for at, result in sorted(events, key=lambda item: (item[0], rank[item[1]["status"]])):
+        node = nodes.get(result["id"])
+        if not node or result["config_sha256"] != node["openvpn_config_sha256"] or result["protocol"] != node["probe_reason"]:
+            continue
+        old = current_probe(node)
+        time = result["checked_at"]
+        status = result["status"]
+        previous_at = old.get("checked_at") or ""
+        probe = dict(old)
+        if result["attempted"] and time > (old.get("attempted_at") or ""):
+            probe["attempted_at"] = time
+        if status == "verified" and time > (old.get("last_success_at") or ""):
+            probe["last_success_at"] = time
+        round_id = int(at.timestamp()) // int(WINDOW.total_seconds())
+        last_failure = old.get("failure_round")
+        failures = old.get("consecutive_failures", 0)
+        success = probe.get("last_success_at")
+        same_round_success = success and int(parse_utc(success).timestamp()) // int(WINDOW.total_seconds()) >= round_id
+        if status == "verified" and (last_failure is None or round_id >= last_failure):
+            failures, last_failure = 0, None
+        if (status == "failed" and not same_round_success and not node["present_in_latest_source"] and
+                at >= parse_utc(node["last_seen_at"]) and (last_failure is None or round_id > last_failure)):
+            failures = failures + 1 if last_failure == round_id - 1 else 1
+            last_failure = round_id
+            eligible_to_prune.add(result["id"])
+        probe.update(consecutive_failures=failures, failure_round=last_failure)
+        older_success = (status == "verified" and previous_at and old["status"] != "verified" and
+                         int(parse_utc(previous_at).timestamp()) // int(WINDOW.total_seconds()) == round_id)
+        newer = time > previous_at or (time == previous_at and rank[status] > rank[old["status"]])
+        if older_success or (newer and (status == "verified" or not same_round_success)):
+            probe.update({key: result[key] for key in
+                          ("config_sha256", "protocol", "status", "stage", "checked_at", "connect_ms", "https_ms")})
+            probe["probe_source"] = "render_warp"
+        node["vpn_probe"] = probe
+
+    removed = 0
+    if prune:
+        for key in eligible_to_prune:
+            node = nodes[key]
+            probe = current_probe(node)
+            if (not node["present_in_latest_source"] and now - parse_utc(node["last_seen_at"]) >= timedelta(days=1)
+                    and probe.get("consecutive_failures", 0) >= 3 and probe.get("status") == "failed"):
+                del nodes[key]
+                removed += 1
+    return {"render_batches_applied": applied, "render_batches_invalid": invalid, "render_pruned": removed}
+
+
+def coverage(rows, fetched_at):
+    now = parse_utc(fetched_at)
+    totals = dict.fromkeys(("verified", "failed", "unknown", "unattempted"), 0)
+    oldest = None
+    unsupported = 0
+    for row in rows:
+        if row["probe_reason"] not in PROTOCOLS:
+            unsupported += 1
+            continue
+        probe = current_probe(row)
+        if probe.get("stage") == "config" and now - parse_utc(probe["checked_at"]) < WINDOW:
+            unsupported += 1
+        attempted = probe.get("attempted_at")
+        if attempted and now - parse_utc(attempted) < WINDOW:
+            totals[probe["status"]] += 1
+        else:
+            totals["unattempted"] += 1
+            age = (now - parse_utc(attempted or row["first_seen_at"])).total_seconds()
+            oldest = max(oldest or 0, int(age))
+    totals["attempted_12h"] = sum(totals[key] for key in ("verified", "failed", "unknown"))
+    totals["oldest_unattempted_seconds"] = oldest
+    totals["unsupported_profiles"] = unsupported
+    return totals
+
+
+def verify_state(row, index_at):
+    probe = row["vpn_probe"]
+    require(isinstance(probe, dict) and probe["probe_source"] == "render_warp" and
+            probe["config_sha256"] == row["openvpn_config_sha256"] and
+            probe["protocol"] == row["probe_reason"], "Invalid VPN probe state")
+    checked = check_result({**probe, "id": row["id"], "attempted": bool(probe.get("attempted_at"))})
+    require(checked <= parse_utc(index_at) + timedelta(minutes=5), "Future VPN result")
+    for key in ("attempted_at", "last_success_at"):
+        if probe.get(key) is not None:
+            require(parse_utc(probe[key]) <= parse_utc(index_at) + timedelta(minutes=5), "Future VPN observation")
+    count = probe["consecutive_failures"]
+    integer(count, 0, 10000, "Invalid VPN failure count")
+    if probe["failure_round"] is not None:
+        integer(probe["failure_round"], 0, 10**9, "Invalid VPN failure round")
+    require((count == 0) == (probe["failure_round"] is None), "Inconsistent VPN failure state")

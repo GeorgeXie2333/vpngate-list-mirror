@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: vpngate-render-probe
+    runtime: docker
+    plan: free
+    rootDir: render-probe
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    envVars:
+      - key: REPOSITORY
+        value: GeorgeXie2333/vpngate-list-mirror
+      - key: WORKER_RESULTS_ORIGIN
+        sync: false
+      - key: RENDER_TRIGGER_TOKEN
+        sync: false
+      - key: RENDER_WRITE_TOKEN
+        sync: false
+      - key: MAX_TARGETS_PER_RUN
+        value: "10"
+      - key: PROBE_CONCURRENCY
+        value: "8"

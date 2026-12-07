@@ -137,10 +137,13 @@ def observed(server, at, old=None):
     same = old and old["openvpn_config_sha256"] == server["openvpn_config_sha256"]
     probe = copy.deepcopy(old["tcp_probe"]) if same else fresh_probe(reason)
     probe.update(consecutive_failures=0, last_failure_round=None)
-    return {**{key: server[key] for key in PUBLIC_FIELDS}, "first_seen_at": old["first_seen_at"] if old else at,
+    row = {**{key: server[key] for key in PUBLIC_FIELDS}, "first_seen_at": old["first_seen_at"] if old else at,
             "last_seen_at": at, "present_in_latest_source": True,
             "config": {"path": path, **descriptor(body)}, "probe_targets": endpoints,
-            "probe_reason": reason, "tcp_probe": probe}, path, body
+            "probe_reason": reason, "tcp_probe": probe}
+    if same and "vpn_probe" in old:
+        row["vpn_probe"] = {**old["vpn_probe"], "consecutive_failures": 0, "failure_round": None}
+    return row, path, body
 
 
 def countries(nodes):
@@ -174,7 +177,7 @@ class PoolSnapshot:
                 "files": {path: descriptor(self.files[path]) for path in POOL_PATHS}, "workflow_run_url": run_url}
 
 
-def assemble(nodes, configs, processed, fetched_at, report=None, *, task_files=None, legacy=False):
+def assemble(nodes, configs, processed, fetched_at, report=None, *, task_files=None, legacy=False, render=False):
     rows = sorted(nodes.values(), key=lambda row: row["id"])
     common = {"kind": "vpngate-pool", "schema_version": 1, "source_fetched_at": fetched_at,
               "server_count": len(rows)}
@@ -198,6 +201,10 @@ def assemble(nodes, configs, processed, fetched_at, report=None, *, task_files=N
     if not legacy:
         from .probe_plan import attach_tasks, build_tasks
         attach_tasks(files, plan, build_tasks(rows, fetched_at) if task_files is None else task_files)
+    if render:
+        from .render_probe import TASK, make_task
+        files[TASK] = make_task(rows, fetched_at)
+        plan["render_task"] = {"path": TASK, **descriptor(files[TASK])}
     files["pool/probe-plan.json"] = json_bytes(plan)
     require(all(len(body) <= MAX_FILE_BYTES for body in files.values()), "Pool file exceeds size limit")
     require(len(files["pool/probe-plan.json"]) <= MAX_INDEX, "Probe manifest exceeds size limit")
@@ -378,7 +385,8 @@ def apply_batches(nodes, batches, processed, now, prune):
     return report
 
 
-def build_pool(snapshot, fetched_at, *, previous=None, seed=None, batches=(), tcp_prune=True):
+def build_pool(snapshot, fetched_at, *, previous=None, seed=None, batches=(), tcp_prune=True,
+               render=False, vpn_prune=False):
     nodes, configs, processed = {}, {}, {}
     if previous:
         nodes = {r["id"]: copy.deepcopy(r) for r in parse_json(previous["pool/servers.json"])["servers"]}
@@ -400,7 +408,13 @@ def build_pool(snapshot, fetched_at, *, previous=None, seed=None, batches=(), tc
         if configs.get(path) == body:
             reused += len(body)
         nodes[row["id"]], configs[path] = row, body
-    result = apply_batches(nodes, batches, processed, fetched_at, tcp_prune)
+    tcp_prune = tcp_prune and not render
+    result = apply_batches(nodes, [b for b in batches if not isinstance(b, dict) or b.get("schema_version") != 3],
+                           processed, fetched_at, tcp_prune)
+    if render:
+        from .render_probe import merge
+        result.update(merge(nodes, (b for b in batches if isinstance(b, dict) and b.get("schema_version") == 3),
+                            processed, fetched_at, vpn_prune))
     expired = [key for key, row in nodes.items() if parse_utc(fetched_at) - parse_utc(row["last_seen_at"]) >= timedelta(days=7)]
     for key in expired:
         del nodes[key]
@@ -423,7 +437,10 @@ def build_pool(snapshot, fetched_at, *, previous=None, seed=None, batches=(), tc
                                               for r in nodes.values() if r["tcp_probe"]["checked_at"]), default=None))
     from .probe_plan import build_tasks
     task_files = build_tasks(list(nodes.values()), fetched_at, previous)
-    return assemble(nodes, configs, processed, fetched_at, result, task_files=task_files)
+    if render:
+        from .render_probe import coverage
+        result.update(vpn_prune_enabled=vpn_prune, vpn_coverage=coverage(nodes.values(), fetched_at))
+    return assemble(nodes, configs, processed, fetched_at, result, task_files=task_files, render=render)
 
 
 def validate_pool_index(index):
@@ -476,6 +493,9 @@ def verify_catalog(index, files):
         integer(meta["bytes"], 1, MAX_CONFIG_FILE, "Config file size")
         require(meta["path"] not in config_sizes or config_sizes[meta["path"]] == meta, "Conflicting config references")
         config_sizes[meta["path"]] = meta
+        if "vpn_probe" in row:
+            from .render_probe import verify_state
+            verify_state(row, index["index_generated_at"])
         probe = row["tcp_probe"]
         require(probe["status"] in KINDS and probe["probe_source"] == "cloudflare_workers", "Invalid probe state")
         integer(probe["consecutive_failures"], 0, 10000, "Failure count")
@@ -533,9 +553,10 @@ def verify_pool(index, files):
         require(BATCH.fullmatch(key) is not None, "Invalid processed batch ID")
         integer(value, 0, 10**9, "Processed round")
     from .probe_plan import verified_tasks
-    task_files = verified_tasks(files, parse_json(files["pool/probe-plan.json"]), rows, index["source_fetched_at"])
+    plan = parse_json(files["pool/probe-plan.json"])
+    task_files = verified_tasks(files, plan, rows, index["source_fetched_at"])
     expected = assemble({r["id"]: r for r in rows}, files, state["processed_batches"], index["source_fetched_at"],
-                        task_files=task_files, legacy=task_files is None)
+                        task_files=task_files, legacy=task_files is None, render="render_task" in plan)
     require(expected.files == files, "Pool derived files mismatch")
     return expected
 
