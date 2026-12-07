@@ -65,6 +65,27 @@ class RenderProbeTests(unittest.TestCase):
         self.assertEqual(coverage(nodes.values(), at)["attempted_12h"], 1)
         verify_local_state(current, at)
 
+    def test_udp_silence_can_confirm_a_local_failure_after_ten_attempts(self):
+        udp, tcp = node(0), node(1, "tcp")
+        udp["present_in_latest_source"] = True
+        nodes, processed = {row["id"]: row for row in (udp, tcp)}, {}
+        commit = "d" * 40
+        at = timestamp(NOW)
+
+        def silence(row, attempts):
+            fragment = batch(row, NOW, "failed")
+            fragment.update(probe_source="local_warp", sweep_commit=commit)
+            fragment["results"][0].update(attempts=attempts, successes=0, confirmed_failures=1, udp_no_responses=1,
+                                          last_success_at=None, first_confirmed_failure_at=at, last_confirmed_failure_at=at)
+            return fragment
+
+        result = merge(nodes, [silence(udp, 9), silence(udp, 10), silence(tcp, 10)], processed, at, False, commit)
+        self.assertEqual(result["local_sweep_batches_applied"], 1)
+        self.assertEqual(result["render_batches_invalid"], 2)
+        self.assertEqual(udp["local_vpn_probe"]["status"], "failed")
+        self.assertEqual(udp["local_vpn_probe"]["udp_no_responses"], 1)
+        verify_local_state(udp, at)
+
     def test_pool_publication_includes_verifiable_task_and_current_results(self):
         at = timestamp(NOW)
         original = build_pool(source(), at)

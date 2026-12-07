@@ -87,9 +87,11 @@ failure history. Seven-day expiry and the 5,000-node pool cap also apply.
 An operator-authorized ten-pass local sweep publishes its evidence as
 `local_vpn_probe`. The result includes the frozen snapshot SHA, attempt and
 success counts, and the most recent actual success. It can remove absent nodes
-with ten unsuccessful attempts, two confirmed failures at least six hours
-apart, and no subsequent successful Render observation. The verified download
-filter also accepts current configurations with recent local successes.
+after ten unsuccessful attempts if two confirmed failures are at least six
+hours apart or an outgoing UDP probe received no reply. Nodes that were absent
+for less than 24 hours or subsequently passed a Render check stay in the pool.
+The verified download filter also accepts current configurations with recent
+local successes.
 
 ## Public consumers
 
