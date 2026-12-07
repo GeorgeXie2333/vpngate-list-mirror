@@ -100,6 +100,13 @@ def load_pool_config(repo, index, row, *, cache=".cache/vpngate-pool", read=read
     return decoded
 
 
+def verified_observation(row, cutoff):
+    verified = [probe for probe in (row.get("vpn_probe"), row.get("local_vpn_probe"))
+                if probe and probe["status"] != "failed" and probe["config_sha256"] == row["openvpn_config_sha256"]
+                and probe.get("last_success_at") and parse_utc(probe["last_success_at"]) >= cutoff]
+    return max(verified, key=lambda probe: probe["last_success_at"], default=None)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", default="GeorgeXie2333/vpngate-list-mirror")
@@ -113,22 +120,20 @@ def main(argv=None):
     try:
         index, rows = load_pool(args.repo, cache=args.cache, max_age_hours=args.max_age_hours)
         matches = [r for r in rows if r["country_code"] == args.country.upper()]
+        cutoff = datetime.now(timezone.utc) - timedelta(hours=12)
         if args.tcp_reachable:
-            cutoff = datetime.now(timezone.utc) - timedelta(hours=12)
             matches = [r for r in matches if r["tcp_probe"]["status"] == "reachable" and r["tcp_probe"]["checked_at"]
                        and parse_utc(r["tcp_probe"]["checked_at"]) >= cutoff]
         if args.vpn_verified:
-            cutoff = datetime.now(timezone.utc) - timedelta(hours=12)
-            matches = [r for r in matches if (probe := r.get("vpn_probe")) and probe["status"] != "failed"
-                       and probe["config_sha256"] == r["openvpn_config_sha256"]
-                       and probe.get("last_success_at") and parse_utc(probe["last_success_at"]) >= cutoff]
+            matches = [r for r in matches if verified_observation(r, cutoff)]
         require(matches, "No matching pool node; output was retained")
         matches.sort(key=lambda r: (-parse_utc(r["last_seen_at"]).timestamp(), r["id"]))
         row = matches[0]
         body = load_pool_config(args.repo, index, row, cache=args.cache)
         atomic_bytes(args.output, body)
         print(f"Verified {len(rows)} pool nodes; source {index['source_fetched_at']}; node last seen {row['last_seen_at']}")
-        print(f"Saved {args.output}; VPN status {row.get('vpn_probe', {}).get('status', 'unverified')}; "
+        observation = verified_observation(row, cutoff) or row.get("vpn_probe") or row.get("local_vpn_probe") or {}
+        print(f"Saved {args.output}; VPN status {observation.get('status', 'unverified')}; "
               f"TCP status {row['tcp_probe']['status']}")
         return 0
     except (MirrorError, OSError, http.client.HTTPException, KeyError, TypeError, ValueError) as exc:

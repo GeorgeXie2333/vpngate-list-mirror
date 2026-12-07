@@ -5,7 +5,7 @@ from datetime import timedelta
 from . import MirrorError
 from .pool import BATCH, NODE, digest, integer, require, utc_round
 from .snapshot import json_bytes
-from .validate import parse_utc
+from .validate import COMMIT, parse_utc
 
 TASK = "pool/render-task.json"
 BATCH_SIZE = 250
@@ -108,16 +108,36 @@ def check_result(result):
     return parse_utc(result["checked_at"])
 
 
-def merge(nodes, batches, processed, fetched_at, prune):
+def check_local_result(result):
+    checked = check_result(result)
+    for name in ("attempts", "successes", "confirmed_failures"):
+        integer(result[name], 0, 10, f"Invalid local probe {name}")
+    require(result["successes"] + result["confirmed_failures"] <= result["attempts"] and
+            result["attempted"] == bool(result["attempts"]), "Inconsistent local attempt counts")
+    success = result.get("last_success_at")
+    require((result["status"] == "verified") == bool(result["successes"]) == bool(success), "Inconsistent local success")
+    if success:
+        require(parse_utc(success) <= checked, "Future local probe success")
+    if result["status"] == "failed":
+        require(result["attempts"] == 10 and result["confirmed_failures"] >= 2, "Unconfirmed local failure")
+        first, last = (parse_utc(result[key]) for key in ("first_confirmed_failure_at", "last_confirmed_failure_at"))
+        require(first + timedelta(hours=6) <= last <= checked, "Local failure confirmations are too close")
+    return checked
+
+
+def merge(nodes, batches, processed, fetched_at, prune, local_sweep=None):
     now = parse_utc(fetched_at)
     events = []
-    invalid = applied = 0
+    invalid = applied = local_applied = 0
     for batch in batches:
         try:
             key = batch["batch_id"]
             require(BATCH.fullmatch(key), "Invalid Render batch ID")
             if key in processed:
                 continue
+            source = batch.get("probe_source", "render_warp")
+            require(source == "render_warp" or (source == "local_warp" and isinstance(local_sweep, str) and
+                    COMMIT.fullmatch(local_sweep) and batch.get("sweep_commit") == local_sweep), "Unexpected probe source or sweep")
             end = parse_utc(batch["finished_at"])
             start = parse_utc(batch["started_at"])
             require(now - WINDOW <= end <= now + timedelta(minutes=5) and
@@ -125,21 +145,35 @@ def merge(nodes, batches, processed, fetched_at, prune):
                     batch["round"] == utc_round(batch["finished_at"]), "Stale Render batch")
             rows = batch["results"]
             require(isinstance(rows, list) and 1 <= len(rows) <= 50, "Invalid Render batch size")
-            times = [check_result(row) for row in rows]
+            check = check_local_result if source == "local_warp" else check_result
+            times = [check(row) for row in rows]
             require(all(start <= at <= end for at in times) and
                     len({row["id"] for row in rows}) == len(rows), "Invalid Render batch observations")
         except (KeyError, ValueError, TypeError, MirrorError):
             invalid += 1
             continue
         processed[key] = batch["round"]
-        applied += 1
-        events.extend(zip(times, rows))
+        if source == "local_warp":
+            local_applied += 1
+        else:
+            applied += 1
+        events.extend((at, row, source) for at, row in zip(times, rows))
 
     rank = {"unknown": 0, "failed": 1, "verified": 2}
     eligible_to_prune = set()
-    for at, result in sorted(events, key=lambda item: (item[0], rank[item[1]["status"]])):
+    local_to_prune = set()
+    for at, result, source in sorted(events, key=lambda item: (item[0], rank[item[1]["status"]])):
         node = nodes.get(result["id"])
         if not node or result["config_sha256"] != node["openvpn_config_sha256"] or result["protocol"] != node["probe_reason"]:
+            continue
+        if source == "local_warp":
+            current = node.get("local_vpn_probe", {})
+            if result["checked_at"] > current.get("checked_at", ""):
+                keys = ("config_sha256", "protocol", "status", "stage", "checked_at", "connect_ms", "https_ms", "attempts",
+                        "successes", "confirmed_failures", "last_success_at", "first_confirmed_failure_at", "last_confirmed_failure_at")
+                node["local_vpn_probe"] = {key: result.get(key) for key in keys} | {"probe_source": source, "sweep_commit": local_sweep}
+                if result["status"] == "failed":
+                    local_to_prune.add(result["id"])
             continue
         old = current_probe(node)
         time = result["checked_at"]
@@ -181,7 +215,18 @@ def merge(nodes, batches, processed, fetched_at, prune):
                     and probe.get("consecutive_failures", 0) >= 3 and probe.get("status") == "failed"):
                 del nodes[key]
                 removed += 1
-    return {"render_batches_applied": applied, "render_batches_invalid": invalid, "render_pruned": removed}
+    local_removed = 0
+    for key in local_to_prune.intersection(nodes):
+        node = nodes[key]
+        local = node["local_vpn_probe"]
+        success = current_probe(node).get("last_success_at")
+        if (local["status"] == "failed" and not node["present_in_latest_source"] and
+                now - parse_utc(node["last_seen_at"]) >= timedelta(days=1) and
+                (not success or parse_utc(success) < parse_utc(local["first_confirmed_failure_at"]))):
+            del nodes[key]
+            local_removed += 1
+    return {"render_batches_applied": applied, "render_batches_invalid": invalid,
+            "render_pruned": removed, "local_sweep_batches_applied": local_applied, "local_sweep_pruned": local_removed}
 
 
 def coverage(rows, fetched_at):
@@ -224,3 +269,12 @@ def verify_state(row, index_at):
     if probe["failure_round"] is not None:
         integer(probe["failure_round"], 0, 10**9, "Invalid VPN failure round")
     require((count == 0) == (probe["failure_round"] is None), "Inconsistent VPN failure state")
+
+
+def verify_local_state(row, index_at):
+    probe = row["local_vpn_probe"]
+    require(isinstance(probe, dict) and probe["probe_source"] == "local_warp" and COMMIT.fullmatch(probe["sweep_commit"]) and
+            probe["config_sha256"] == row["openvpn_config_sha256"] and probe["protocol"] == row["probe_reason"],
+            "Invalid local VPN probe state")
+    checked = check_local_result({**probe, "id": row["id"], "attempted": bool(probe["attempts"])})
+    require(checked <= parse_utc(index_at) + timedelta(minutes=5), "Future local VPN result")

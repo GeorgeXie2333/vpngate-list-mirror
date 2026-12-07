@@ -84,6 +84,13 @@ absence and valid failures in three consecutive 12-hour rounds. The latest
 source returning a node, a changed configuration, or a verified result resets
 failure history. Seven-day expiry and the 5,000-node pool cap also apply.
 
+An operator-authorized ten-pass local sweep publishes its evidence as
+`local_vpn_probe`. The result includes the frozen snapshot SHA, attempt and
+success counts, and the most recent actual success. It can remove absent nodes
+with ten unsuccessful attempts, two confirmed failures at least six hours
+apart, and no subsequent successful Render observation. The verified download
+filter also accepts current configurations with recent local successes.
+
 ## Public consumers
 
 Discovery: [pool/latest.json](https://raw.githubusercontent.com/GeorgeXie2333/vpngate-list-mirror/main/pool/latest.json).

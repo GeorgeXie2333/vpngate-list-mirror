@@ -137,6 +137,8 @@ def observed(server, at, old=None):
             "probe_reason": reason, "tcp_probe": probe}
     if same and "vpn_probe" in old:
         row["vpn_probe"] = {**old["vpn_probe"], "consecutive_failures": 0, "failure_round": None}
+    if same and "local_vpn_probe" in old:
+        row["local_vpn_probe"] = old["local_vpn_probe"]
     return row, path, body
 
 
@@ -184,7 +186,7 @@ def assemble(nodes, configs, processed, fetched_at, report=None):
     return PoolSnapshot(files, fetched_at, len(rows), report or {})
 
 
-def build_pool(snapshot, fetched_at, *, previous=None, seed=None, batches=(), vpn_prune=False):
+def build_pool(snapshot, fetched_at, *, previous=None, seed=None, batches=(), vpn_prune=False, local_sweep=None):
     nodes, configs, processed = {}, {}, {}
     if previous:
         nodes = {r["id"]: copy.deepcopy(r) for r in parse_json(previous["pool/servers.json"])["servers"]}
@@ -208,7 +210,7 @@ def build_pool(snapshot, fetched_at, *, previous=None, seed=None, batches=(), vp
         nodes[row["id"]], configs[path] = row, body
     from .render_probe import coverage, merge
     results = (item for item in batches if isinstance(item, dict) and item.get("schema_version") == 3)
-    result = merge(nodes, results, processed, fetched_at, vpn_prune)
+    result = merge(nodes, results, processed, fetched_at, vpn_prune, local_sweep)
     expired = [key for key, row in nodes.items() if parse_utc(fetched_at) - parse_utc(row["last_seen_at"]) >= timedelta(days=7)]
     for key in expired:
         del nodes[key]
@@ -282,6 +284,9 @@ def verify_catalog(index, files):
         if "vpn_probe" in row:
             from .render_probe import verify_state
             verify_state(row, index["index_generated_at"])
+        if "local_vpn_probe" in row:
+            from .render_probe import verify_local_state
+            verify_local_state(row, index["index_generated_at"])
         probe = row["tcp_probe"]
         require(probe["status"] in KINDS and probe["probe_source"] == "cloudflare_workers", "Invalid probe state")
         integer(probe["consecutive_failures"], 0, 10000, "Failure count")
