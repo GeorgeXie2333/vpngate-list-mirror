@@ -108,6 +108,7 @@ def main(argv=None):
     parser.add_argument("--output", default="selected.ovpn")
     parser.add_argument("--max-age-hours", type=float)
     parser.add_argument("--tcp-reachable", action="store_true", help="Require a TCP success checked within 12 hours")
+    parser.add_argument("--vpn-verified", action="store_true", help="Require tunnel HTTPS verification within 12 hours")
     args = parser.parse_args(argv)
     try:
         index, rows = load_pool(args.repo, cache=args.cache, max_age_hours=args.max_age_hours)
@@ -116,13 +117,19 @@ def main(argv=None):
             cutoff = datetime.now(timezone.utc) - timedelta(hours=12)
             matches = [r for r in matches if r["tcp_probe"]["status"] == "reachable" and r["tcp_probe"]["checked_at"]
                        and parse_utc(r["tcp_probe"]["checked_at"]) >= cutoff]
+        if args.vpn_verified:
+            cutoff = datetime.now(timezone.utc) - timedelta(hours=12)
+            matches = [r for r in matches if (probe := r.get("vpn_probe")) and probe["status"] != "failed"
+                       and probe["config_sha256"] == r["openvpn_config_sha256"]
+                       and probe.get("last_success_at") and parse_utc(probe["last_success_at"]) >= cutoff]
         require(matches, "No matching pool node; output was retained")
         matches.sort(key=lambda r: (-parse_utc(r["last_seen_at"]).timestamp(), r["id"]))
         row = matches[0]
         body = load_pool_config(args.repo, index, row, cache=args.cache)
         atomic_bytes(args.output, body)
         print(f"Verified {len(rows)} pool nodes; source {index['source_fetched_at']}; node last seen {row['last_seen_at']}")
-        print(f"Saved {args.output}; TCP status {row['tcp_probe']['status']}; no VPN was started")
+        print(f"Saved {args.output}; VPN status {row.get('vpn_probe', {}).get('status', 'unverified')}; "
+              f"TCP status {row['tcp_probe']['status']}")
         return 0
     except (MirrorError, OSError, http.client.HTTPException, KeyError, TypeError, ValueError) as exc:
         print(f"Pool refresh/export failed: {exc}. Previous verified cache/output retained.", file=sys.stderr)
