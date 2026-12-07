@@ -114,14 +114,20 @@ def check_local_result(result):
         integer(result[name], 0, 10, f"Invalid local probe {name}")
     require(result["successes"] + result["confirmed_failures"] <= result["attempts"] and
             result["attempted"] == bool(result["attempts"]), "Inconsistent local attempt counts")
+    silent = result.get("udp_no_responses", 0)
+    integer(silent, 0, result["confirmed_failures"], "Invalid local UDP no-response count")
+    require(silent == 0 or result["protocol"] == "udp", "Only UDP probes can report UDP no-response evidence")
     success = result.get("last_success_at")
     require((result["status"] == "verified") == bool(result["successes"]) == bool(success), "Inconsistent local success")
     if success:
         require(parse_utc(success) <= checked, "Future local probe success")
     if result["status"] == "failed":
-        require(result["attempts"] == 10 and result["confirmed_failures"] >= 2, "Unconfirmed local failure")
+        require(result["attempts"] == 10 and (silent or result["confirmed_failures"] >= 2), "Unconfirmed local failure")
         first, last = (parse_utc(result[key]) for key in ("first_confirmed_failure_at", "last_confirmed_failure_at"))
-        require(first + timedelta(hours=6) <= last <= checked, "Local failure confirmations are too close")
+        if silent:
+            require(result["stage"] == "openvpn" and first <= last <= checked, "Invalid UDP no-response observation")
+        else:
+            require(first + timedelta(hours=6) <= last <= checked, "Local failure confirmations are too close")
     return checked
 
 
@@ -172,6 +178,8 @@ def merge(nodes, batches, processed, fetched_at, prune, local_sweep=None):
                 keys = ("config_sha256", "protocol", "status", "stage", "checked_at", "connect_ms", "https_ms", "attempts",
                         "successes", "confirmed_failures", "last_success_at", "first_confirmed_failure_at", "last_confirmed_failure_at")
                 node["local_vpn_probe"] = {key: result.get(key) for key in keys} | {"probe_source": source, "sweep_commit": local_sweep}
+                if "udp_no_responses" in result:
+                    node["local_vpn_probe"]["udp_no_responses"] = result["udp_no_responses"]
                 if result["status"] == "failed":
                     local_to_prune.add(result["id"])
             continue
