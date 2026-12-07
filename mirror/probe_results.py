@@ -63,7 +63,7 @@ def collect_batches(base_url, token, now, processed=(), *, read=read_result):
                 and not parsed.username and not parsed.password and parsed.path in ("", "/")
                 and not parsed.query and not parsed.fragment, "Reader must be a fixed HTTPS origin")
         origin = base_url.rstrip("/")
-        for number in (utc_round(now) - 1, utc_round(now)):
+        for number in range(utc_round(now) - 2, utc_round(now) + 1):
             cursor = ""
             for _ in range(4):
                 if time.monotonic() - started >= 15:

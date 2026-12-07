@@ -66,7 +66,7 @@ def checked_source():
     """Overlap read-only preparation; require both test suites before returning."""
     commands = ([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"],
                 ["node", "--test", "tests/test_consumer.mjs", "tests/test_pool_consumer.mjs",
-                 "workers/test/core.test.mjs", "workers/test/dashboard.test.mjs"])
+                 "workers/test/core.test.mjs"])
     with ThreadPoolExecutor(max_workers=3) as executor:
         source = executor.submit(fetch_source)
         checks = [executor.submit(run_code_check, command) for command in commands]
@@ -159,8 +159,6 @@ def main(argv=None):
                                  run_url=f"https://github.com/{repo}/actions/runs/{run_id}",
                                  token=os.environ["GH_TOKEN"],
                                  pool_enabled=os.environ.get("POOL_ENABLED", "true").lower() != "false",
-                                 tcp_prune=os.environ.get("TCP_PRUNE_ENABLED", "true").lower() != "false",
-                                 render=os.environ.get("RENDER_PROBE_ENABLED", "false").lower() == "true",
                                  vpn_prune=os.environ.get("VPN_PRUNE_ENABLED", "false").lower() == "true",
                                  result_reader=lambda processed: collect_batches(
                                      os.environ.get("PROBE_RESULTS_URL", ""), os.environ.get("PROBE_READ_TOKEN", ""),

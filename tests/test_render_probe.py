@@ -36,14 +36,14 @@ def batch(row, instant, status, *, attempted=True, config=HASH):
 class RenderProbeTests(unittest.TestCase):
     def test_pool_publication_includes_verifiable_task_and_current_results(self):
         at = timestamp(NOW)
-        original = build_pool(source(), at, render=True)
+        original = build_pool(source(), at)
         task = parse_json(original.files["pool/render-task.json"])
         self.assertEqual(len(task["targets"]), 2)
         catalog = parse_json(original.files["pool/servers.json"])
         row = catalog["servers"][0]
         next_time = NOW + timedelta(minutes=30)
         result = batch(row, next_time, "verified", config=row["openvpn_config_sha256"])
-        updated = build_pool(source(), timestamp(next_time), previous=original.files, render=True, batches=[result])
+        updated = build_pool(source(), timestamp(next_time), previous=original.files, batches=[result])
         index = updated.index("a" * 40, timestamp(next_time), timestamp(next_time), RUN_URL)
         self.assertEqual(updated.report["vpn_coverage"]["verified"], 1)
         verify_pool(index, updated.files)

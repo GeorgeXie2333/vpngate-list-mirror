@@ -15,7 +15,7 @@ jsDelivr distributes files pinned to one full data commit SHA.
 This mirrors the API response, not every VPN Gate server worldwide. Scores,
 Ping, speed, country information, and session counts come from upstream. This
 project does not independently measure those upstream metrics. The optional
-rolling pool adds **TCP reachability observed by Cloudflare Workers**; it is
+rolling pool adds **TCP and UDP VPN verification from Render**; it is
 not a VPN connection test or a guarantee of reachability from your location.
 It does not connect to a VPN, execute configuration directives, create a TUN
 interface, or change system networking. Directory updates do not guarantee that
@@ -61,17 +61,11 @@ version-discovery endpoint.
 
 ## Rolling node pool
 
-The official API can rotate its returned nodes. The separate pool accumulates
-observations without changing the single-response CSV/JSON interfaces above.
-An absent node is retained for up to seven days; eligible TCP nodes may be
-removed earlier after 24 hours absent and three consecutive valid six-hour
-probe rounds fail. Unknown, UDP, missing and deferred results do not count as
-failures. Configurations are stored once per content hash and downloaded on demand.
-
-TCP checks target a four-hour interval. Unknown results may use spare capacity for
-retries after one hour. The two probe Workers keep their five-minute schedules and
-write at most one KV batch per invocation (576 writes/day under normal scheduling).
-See the [task scheduling and diagnostic fields](docs/pool.md#scheduling-and-merge-rules).
+The rolling pool retains absent observations for up to seven days and stores
+each configuration once by content hash. Render tries a full OpenVPN session for
+both TCP and UDP, then checks HTTPS inside the tunnel with a five-second deadline.
+Use `--vpn-verified` to select current configurations verified in the last 12 hours.
+The trial keeps early pruning disabled.
 
 ```text
 https://cdn.jsdelivr.net/gh/GeorgeXie2333/vpngate-list-mirror@latest/pool/servers.json
@@ -90,13 +84,9 @@ python examples/consume_pool.py --country JP --output selected.ovpn
 node examples/consume_pool.mjs JP selected.ovpn
 ```
 
-Two separate Workers perform the TCP connections; GitHub Actions only reads
-completed result batches from their authenticated KV reader and publishes the
-merged state. With no reader configured, accumulation and seven-day expiry
-still work; no TCP cleanup runs. The public pool and configurations require
-no credentials. See [pool protocol and API examples](docs/pool.md) and
-[manual Worker deployment](docs/workers.md). The existing dispatch Worker and
-its `29,59 * * * *` schedule stay unchanged.
+Cloudflare schedules Render every 30 minutes and accepts its results in KV.
+GitHub Actions merges those results into the public node pool. See the
+[pool protocol](docs/pool.md) and [Worker deployment](docs/workers.md).
 
 ## Refresh and consistency
 

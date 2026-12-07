@@ -79,7 +79,7 @@ def safe_concurrent_changes(git, old, new):
 
 def publish(snapshot, *, remote, source_revision, fetched_at, generated_at,
             run_url, branch="main", token=None, attempts=3, before_push=None,
-            pool_enabled=False, tcp_prune=True, render=False, vpn_prune=False, result_reader=None):
+            pool_enabled=False, vpn_prune=False, result_reader=None):
     env = git_environment(token)
     with tempfile.TemporaryDirectory(prefix="vpngate-publish-") as directory:
         root = Path(directory) / "checkout"
@@ -110,7 +110,7 @@ def publish(snapshot, *, remote, source_revision, fetched_at, generated_at,
                     batches, reader_report = result_reader(processed) if result_reader else ([], reader_report)
                 pool_snapshot = build_pool(snapshot, fetched_at, previous=old_pool_files,
                                            seed=(previous, old_files) if previous else None,
-                                           batches=batches, tcp_prune=tcp_prune, render=render, vpn_prune=vpn_prune)
+                                           batches=batches, vpn_prune=vpn_prune)
                 pool_changed = pool_snapshot.files != old_pool_files
             # Validate candidate bytes before creating either commit. A temporary
             # syntactically valid SHA is used only in memory; actual D replaces it
