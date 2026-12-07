@@ -24,11 +24,11 @@ COPY *.go ./
 RUN PATH="/out:$PATH" CGO_ENABLED=0 go test ./... && CGO_ENABLED=0 go build -trimpath -o /out/render-probe .
 
 FROM debian:bookworm-slim
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates libssl3 libcap-ng0 \
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates libssl3 libcap-ng0 tini \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=build /out/ /usr/local/bin/
 RUN ln -s /usr/local/bin/render-probe /usr/local/bin/vpn-tun-probe \
     && openvpn --version && usque version
 USER 65532:65532
 EXPOSE 10000
-ENTRYPOINT ["/usr/local/bin/render-probe"]
+ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/render-probe"]
