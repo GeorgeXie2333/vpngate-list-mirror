@@ -1,4 +1,4 @@
-"""Rolling observations and verified Worker results. This module never probes nodes."""
+"""Rolling observations and Render tunnel results. This module never probes nodes."""
 
 import copy
 import ipaddress
@@ -18,7 +18,6 @@ POOL_INDEX = "pool/latest.json"
 MAX_INDEX = 65536
 MAX_CONFIG_TOTAL = 64 * 1024 * 1024
 MAX_CONFIG_FILE = 176000
-BUCKETS = 144
 ROUND_SECONDS = 21600
 KINDS = {"reachable", "unreachable", "unknown", "not_applicable"}
 NODE = re.compile(r"v1:[0-9a-f]{64}\Z")
@@ -38,10 +37,6 @@ def digest(value):
 
 def utc_round(value):
     return int(parse_utc(value).timestamp()) // ROUND_SECONDS
-
-
-def bucket_id(identifier):
-    return int(identifier[3:11], 16) % BUCKETS
 
 
 def public_ip(value):
@@ -136,7 +131,6 @@ def observed(server, at, old=None):
     path, body = config_file(server)
     same = old and old["openvpn_config_sha256"] == server["openvpn_config_sha256"]
     probe = copy.deepcopy(old["tcp_probe"]) if same else fresh_probe(reason)
-    probe.update(consecutive_failures=0, last_failure_round=None)
     row = {**{key: server[key] for key in PUBLIC_FIELDS}, "first_seen_at": old["first_seen_at"] if old else at,
             "last_seen_at": at, "present_in_latest_source": True,
             "config": {"path": path, **descriptor(body)}, "probe_targets": endpoints,
@@ -157,12 +151,6 @@ def countries(nodes):
             for code, value in sorted(groups.items(), key=lambda item: (item[0] is None, item[0] or ""))]
 
 
-def target_record(row):
-    return {"id": row["id"], "config_sha256": row["openvpn_config_sha256"], "ip": row["ip"],
-            "endpoints": row["probe_targets"], "last_seen_at": row["last_seen_at"],
-            "last_probe_round": row["tcp_probe"]["round"], "checked_at": row["tcp_probe"]["checked_at"]}
-
-
 @dataclass
 class PoolSnapshot:
     files: dict
@@ -177,7 +165,7 @@ class PoolSnapshot:
                 "files": {path: descriptor(self.files[path]) for path in POOL_PATHS}, "workflow_run_url": run_url}
 
 
-def assemble(nodes, configs, processed, fetched_at, report=None, *, task_files=None, legacy=False, render=False):
+def assemble(nodes, configs, processed, fetched_at, report=None):
     rows = sorted(nodes.values(), key=lambda row: row["id"])
     common = {"kind": "vpngate-pool", "schema_version": 1, "source_fetched_at": fetched_at,
               "server_count": len(rows)}
@@ -186,207 +174,17 @@ def assemble(nodes, configs, processed, fetched_at, report=None, *, task_files=N
              "pool/state.json": json_bytes({"schema_version": 1, "processed_batches": processed})}
     for row in rows:
         files[row["config"]["path"]] = configs[row["config"]["path"]]
-    buckets = {}
-    for number in range(BUCKETS):
-        bucket = [target_record(row) for row in rows if row["probe_targets"] and bucket_id(row["id"]) == number]
-        bucket.sort(key=lambda row: (row["checked_at"] or "", row["id"]))
-        path = f"pool/probes/{number:03}.json"
-        files[path] = json_bytes({"schema_version": 1, "bucket": number, "targets": bucket})
-        require(len(files[path]) <= 262144, "Probe bucket exceeds Worker input limit")
-        buckets[str(number)] = {"path": path, **descriptor(files[path])}
-    controls = [target_record(row) for row in rows
-                if row["present_in_latest_source"] and len(row["probe_targets"]) == 1][:5]
-    plan = {"schema_version": 1, "bucket_count": BUCKETS,
-            "source_fetched_at": fetched_at, "controls": controls, "buckets": buckets}
-    if not legacy:
-        from .probe_plan import attach_tasks, build_tasks
-        attach_tasks(files, plan, build_tasks(rows, fetched_at) if task_files is None else task_files)
-    if render:
-        from .render_probe import TASK, make_task
-        files[TASK] = make_task(rows, fetched_at)
-        plan["render_task"] = {"path": TASK, **descriptor(files[TASK])}
+    from .render_probe import TASK, make_task
+    files[TASK] = make_task(rows, fetched_at)
+    plan = {"schema_version": 2, "source_fetched_at": fetched_at, "slot": parse_json(files[TASK])["slot"],
+            "render_task": {"path": TASK, **descriptor(files[TASK])}}
     files["pool/probe-plan.json"] = json_bytes(plan)
     require(all(len(body) <= MAX_FILE_BYTES for body in files.values()), "Pool file exceeds size limit")
     require(len(files["pool/probe-plan.json"]) <= MAX_INDEX, "Probe manifest exceeds size limit")
     return PoolSnapshot(files, fetched_at, len(rows), report or {})
 
 
-def valid_result(result, row):
-    require(isinstance(result, dict), "Invalid probe result")
-    require(result.get("config_sha256") == row["openvpn_config_sha256"], "Old probe configuration")
-    endpoint_results = result.get("endpoints")
-    require(isinstance(endpoint_results, list) and 1 <= len(endpoint_results) <= 8, "Invalid endpoint results")
-    endpoints = [{"ip": e.get("ip"), "port": e.get("port")} for e in endpoint_results if isinstance(e, dict)]
-    require(endpoints == row["probe_targets"], "Probe endpoints do not match configuration")
-    for value in endpoint_results:
-        require(value.get("status") in {"reachable", "unreachable", "unknown"}, "Invalid endpoint status")
-        require(value.get("error") in {None, "timeout", "refused", "platform", "unsupported", "budget"}, "Invalid error class")
-        if value["status"] == "unreachable":
-            require(value["error"] in {"timeout", "refused"}, "Platform errors cannot count as failures")
-        if value["status"] == "reachable":
-            integer(value.get("connect_ms"), 0, 3000, "Connection duration")
-            require(value["error"] is None, "Successful endpoint has an error")
-        else:
-            require(value.get("connect_ms") is None, "Non-successful endpoint has a duration")
-        if value["status"] == "unknown":
-            require(value["error"] in {"platform", "unsupported", "budget"}, "Invalid unknown result")
-    status = ("reachable" if any(e["status"] == "reachable" for e in endpoint_results) else
-              "unreachable" if all(e["status"] == "unreachable" for e in endpoint_results) else "unknown")
-    require(result.get("status") == status, "Inconsistent probe result")
-    return status
-
-
-def apply_batches(nodes, batches, processed, now, prune):
-    report = {"batches_applied": 0, "batches_ignored": 0, "batch_errors": [], "tcp_removed": 0,
-              "guarded_batches": 0, "deferred": 0,
-              "probe_diagnostics": {"reported_nodes": 0, "attempted_nodes": 0, "definitive_nodes": 0,
-                  "unattempted_nodes": 0, "endpoint_error_counts": {}, "cleanup_error_counts": {},
-                  "processed_endpoints": 0, "socket_attempts": 0, "unclosed_sockets": 0,
-                  "recovered_sockets": 0, "budget_exhausted_batches": 0, "socket_stopped_batches": 0}}
-    current_round, fresh_failures = utc_round(now), set()
-    instant = parse_utc(now)
-    for batch in sorted(batches, key=lambda b: (str(b.get("finished_at", "")), str(b.get("batch_id", ""))) if isinstance(b, dict) else ("", "")):
-        try:
-            identifier = batch.get("batch_id")
-            require(isinstance(identifier, str) and BATCH.fullmatch(identifier), "Invalid batch ID")
-            if identifier in processed:
-                continue
-            version = batch.get("schema_version")
-            require(type(version) is int and version in (1, 2), "Unsupported batch schema")
-            round_number = batch.get("round")
-            integer(round_number, 0, 10**9, "Probe round")
-            integer(batch.get("worker_id"), 0, 1, "Worker ID")
-            if version == 1:
-                integer(batch.get("bucket"), 0, 143, "Probe bucket")
-                require(batch["bucket"] // 72 == batch["worker_id"], "Wrong worker partition")
-                require(digest(batch.get("bucket_sha256")), "Invalid probe bucket hash")
-            else:
-                from .probe_plan import task_path
-                integer(batch.get("task_slot"), 0, 10**10, "Task slot")
-                require(batch.get("task_path") == task_path(batch["worker_id"], batch["task_slot"])
-                        and digest(batch.get("task_sha256")) and digest(batch.get("task_manifest_sha256")), "Invalid task reference")
-                require(int(parse_utc(batch["scheduled_at"]).timestamp()) // 300 == batch["task_slot"], "Wrong task slot")
-            require(isinstance(batch.get("data_commit"), str) and COMMIT.fullmatch(batch["data_commit"]), "Invalid probe commit")
-            require(digest(batch.get("plan_sha256")), "Invalid probe manifest hash")
-            start, end = parse_utc(batch["started_at"]), parse_utc(batch["finished_at"])
-            require(start <= end <= instant + timedelta(minutes=5) and end - start <= timedelta(minutes=2), "Invalid batch times")
-            require(0 <= start.timestamp() - round_number * ROUND_SECONDS <= ROUND_SECONDS + 120, "Wrong batch round")
-            if version == 2:
-                require(-300 <= (start - parse_utc(batch["scheduled_at"])).total_seconds() <= 10800, "Invalid task execution delay")
-            results, controls = batch.get("results"), batch.get("controls")
-            require(isinstance(results, list) and isinstance(controls, list) and len(results) <= 40 and len(controls) <= 5, "Invalid batch arrays")
-            unique_endpoints = {}
-            for result in results + controls:
-                require(isinstance(result, dict) and isinstance(result.get("id"), str) and NODE.fullmatch(result["id"])
-                        and digest(result.get("config_sha256")), "Invalid result identity")
-                endpoint_results = result.get("endpoints")
-                require(isinstance(endpoint_results, list) and 1 <= len(endpoint_results) <= 8, "Invalid endpoints")
-                endpoints = []
-                for endpoint in endpoint_results:
-                    require(isinstance(endpoint, dict) and public_ip(endpoint.get("ip")), "Invalid public endpoint")
-                    integer(endpoint.get("port"), 1, 65535, "Endpoint port")
-                    key = (endpoint["ip"], endpoint["port"])
-                    require(key not in unique_endpoints or unique_endpoints[key] == endpoint, "Conflicting endpoint results")
-                    unique_endpoints[key] = endpoint
-                    endpoints.append({"ip": key[0], "port": key[1]})
-                require(len({(e["ip"], e["port"]) for e in endpoints}) == len(endpoints), "Duplicate endpoint")
-                valid_result(result, {"openvpn_config_sha256": result["config_sha256"], "probe_targets": endpoints})
-            require(len(unique_endpoints) <= 40 and all(len(r["endpoints"]) == 1 for r in controls), "Oversized probe batch")
-            require(len({r.get("id") for r in results}) == len(results), "Duplicate probe node")
-            integer(batch.get("deferred", 0), 0, MAX_SERVERS, "Deferred count")
-            integer(batch.get("unclosed_sockets", 0), 0, 4, "Unclosed sockets")
-            integer(batch.get("recovered_sockets", 0), 0, 40, "Recovered sockets")
-            require(type(batch.get("budget_exhausted", False)) is bool, "Invalid budget diagnostic")
-            require(batch.get("stop_reason") in (None, "socket_close_unconfirmed"), "Invalid stop reason")
-            for endpoint in unique_endpoints.values():
-                require(endpoint.get("cleanup_error") in (None, "close_timeout", "close_rejected"), "Invalid cleanup diagnostic")
-            if round_number not in {current_round, current_round - 1} or instant - end > timedelta(hours=12):
-                report["batches_ignored"] += 1
-                continue
-            usable = []
-            control_success = False
-            for result, control in [(r, False) for r in results] + [(r, True) for r in controls]:
-                row = nodes.get(result.get("id"))
-                if not row or row["openvpn_config_sha256"] != result.get("config_sha256"):
-                    continue
-                if not control:
-                    require(bucket_id(row["id"]) // 72 == batch["worker_id"], "Result in wrong worker partition")
-                    if version == 1:
-                        require(bucket_id(row["id"]) == batch["bucket"], "Result in wrong bucket")
-                status = valid_result(result, row)
-                if control:
-                    control_success |= status == "reachable"
-                else:
-                    usable.append((row, result, status))
-            complete = [result["status"] for result in results if result["status"] != "unknown"]
-            guarded = not control_success or (len(complete) >= 10 and complete.count("unreachable") / len(complete) >= 0.8)
-            report["guarded_batches"] += guarded
-            report["deferred"] += batch.get("deferred", 0)
-            diagnostics = report["probe_diagnostics"]
-            diagnostics["reported_nodes"] += len(results)
-            diagnostics["definitive_nodes"] += len(complete)
-            unattempted = sum(all(e["error"] == "budget" for e in r["endpoints"]) for r in results)
-            diagnostics["unattempted_nodes"] += unattempted
-            diagnostics["attempted_nodes"] += len(results) - unattempted
-            diagnostics["processed_endpoints"] += sum(e["error"] != "budget" for e in unique_endpoints.values())
-            diagnostics["socket_attempts"] += sum(e["error"] not in ("budget", "unsupported") for e in unique_endpoints.values())
-            diagnostics["unclosed_sockets"] += batch.get("unclosed_sockets", 0)
-            diagnostics["recovered_sockets"] += batch.get("recovered_sockets", 0)
-            diagnostics["budget_exhausted_batches"] += batch.get("budget_exhausted", False)
-            diagnostics["socket_stopped_batches"] += batch.get("stop_reason") == "socket_close_unconfirmed"
-            for endpoint in unique_endpoints.values():
-                for field, key in (("error", "endpoint_error_counts"), ("cleanup_error", "cleanup_error_counts")):
-                    value = endpoint.get(field)
-                    if value:
-                        diagnostics[key][value] = diagnostics[key].get(value, 0) + 1
-            for row, result, status in usable:
-                probe = row["tcp_probe"]
-                # Pure deferral is not an observation and cannot consume a round.
-                if all(e["error"] == "budget" for e in result["endpoints"]):
-                    continue
-                previous_attempt = probe.get("last_attempted_at") or probe["checked_at"]
-                if previous_attempt and parse_utc(previous_attempt) > end:
-                    continue
-                old_round = probe["round"]
-                if old_round is not None and round_number < old_round:
-                    continue
-                probe.update(last_attempted_at=batch["finished_at"], last_attempt_status=status)
-                if old_round == round_number and ((probe["status"] == "reachable" and status != "reachable")
-                                                  or (probe["status"] != "unknown" and status == "unknown")):
-                    continue
-                counted = probe["last_failure_round"]
-                can_fail = (status == "unreachable" and not guarded and not row["present_in_latest_source"]
-                            and parse_utc(row["last_seen_at"]) <= start)
-                if status == "reachable":
-                    probe.update(consecutive_failures=0, last_failure_round=None, last_success_at=batch["finished_at"])
-                    fresh_failures.discard(row["id"])
-                elif can_fail:
-                    if counted != round_number:
-                        probe["consecutive_failures"] = probe["consecutive_failures"] + 1 if counted == round_number - 1 else 1
-                    probe["last_failure_round"] = round_number
-                    fresh_failures.add(row["id"])
-                else:
-                    probe.update(consecutive_failures=0, last_failure_round=None)
-                    fresh_failures.discard(row["id"])
-                connected = next((e for e in result["endpoints"] if e["status"] == "reachable"), None)
-                probe.update(status=status, round=round_number, worker_id=batch["worker_id"], checked_at=batch["finished_at"],
-                             connect_ms=connected["connect_ms"] if connected else None,
-                             connected_endpoint={"ip": connected["ip"], "port": connected["port"]} if connected else None)
-            processed[identifier] = round_number
-            report["batches_applied"] += 1
-        except (MirrorError, KeyError, TypeError, ValueError, AttributeError) as exc:
-            report["batch_errors"].append(str(exc)[:160])
-    for identifier in fresh_failures:
-        row = nodes[identifier]
-        if prune and row["tcp_probe"]["consecutive_failures"] >= 3 and instant - parse_utc(row["last_seen_at"]) >= timedelta(hours=24):
-            del nodes[identifier]
-            report["tcp_removed"] += 1
-    report["batch_errors"] = report["batch_errors"][:10]
-    return report
-
-
-def build_pool(snapshot, fetched_at, *, previous=None, seed=None, batches=(), tcp_prune=True,
-               render=False, vpn_prune=False):
+def build_pool(snapshot, fetched_at, *, previous=None, seed=None, batches=(), vpn_prune=False):
     nodes, configs, processed = {}, {}, {}
     if previous:
         nodes = {r["id"]: copy.deepcopy(r) for r in parse_json(previous["pool/servers.json"])["servers"]}
@@ -408,13 +206,9 @@ def build_pool(snapshot, fetched_at, *, previous=None, seed=None, batches=(), tc
         if configs.get(path) == body:
             reused += len(body)
         nodes[row["id"]], configs[path] = row, body
-    tcp_prune = tcp_prune and not render
-    result = apply_batches(nodes, [b for b in batches if not isinstance(b, dict) or b.get("schema_version") != 3],
-                           processed, fetched_at, tcp_prune)
-    if render:
-        from .render_probe import merge
-        result.update(merge(nodes, (b for b in batches if isinstance(b, dict) and b.get("schema_version") == 3),
-                            processed, fetched_at, vpn_prune))
+    from .render_probe import coverage, merge
+    results = (item for item in batches if isinstance(item, dict) and item.get("schema_version") == 3)
+    result = merge(nodes, results, processed, fetched_at, vpn_prune)
     expired = [key for key, row in nodes.items() if parse_utc(fetched_at) - parse_utc(row["last_seen_at"]) >= timedelta(days=7)]
     for key in expired:
         del nodes[key]
@@ -428,19 +222,11 @@ def build_pool(snapshot, fetched_at, *, previous=None, seed=None, batches=(), tc
         del nodes[row["id"]]
         evicted += 1
     require(fits(), "Current source exceeds pool capacity")
-    processed = {key: value for key, value in processed.items() if value >= utc_round(fetched_at) - 1}
+    processed = {key: value for key, value in processed.items() if value >= utc_round(fetched_at) - 2}
     result.update(added=added, configs_changed=changed, config_bytes_reused=reused,
                   expired=len(expired), capacity_evicted=evicted, server_count=len(nodes),
-                  tcp_prune_enabled=tcp_prune,
-                  never_probed=sum(r["tcp_probe"]["checked_at"] is None for r in nodes.values()),
-                  oldest_probe_age_hours=max((round(max(0, (parse_utc(fetched_at) - parse_utc(r["tcp_probe"]["checked_at"])).total_seconds()) / 3600, 2)
-                                              for r in nodes.values() if r["tcp_probe"]["checked_at"]), default=None))
-    from .probe_plan import build_tasks
-    task_files = build_tasks(list(nodes.values()), fetched_at, previous)
-    if render:
-        from .render_probe import coverage
-        result.update(vpn_prune_enabled=vpn_prune, vpn_coverage=coverage(nodes.values(), fetched_at))
-    return assemble(nodes, configs, processed, fetched_at, result, task_files=task_files, render=render)
+                  vpn_prune_enabled=vpn_prune, vpn_coverage=coverage(nodes.values(), fetched_at))
+    return assemble(nodes, configs, processed, fetched_at, result)
 
 
 def validate_pool_index(index):
@@ -552,12 +338,23 @@ def verify_pool(index, files):
     for key, value in state["processed_batches"].items():
         require(BATCH.fullmatch(key) is not None, "Invalid processed batch ID")
         integer(value, 0, 10**9, "Processed round")
-    from .probe_plan import verified_tasks
+    from .render_probe import TASK
     plan = parse_json(files["pool/probe-plan.json"])
-    task_files = verified_tasks(files, plan, rows, index["source_fetched_at"])
-    expected = assemble({r["id"]: r for r in rows}, files, state["processed_batches"], index["source_fetched_at"],
-                        task_files=task_files, legacy=task_files is None, render="render_task" in plan)
-    require(expected.files == files, "Pool derived files mismatch")
+    require(plan.get("source_fetched_at") == index["source_fetched_at"], "Mixed probe plan")
+    expected = assemble({r["id"]: r for r in rows}, files, state["processed_batches"], index["source_fetched_at"])
+    if plan.get("schema_version") == 2:
+        require(expected.files == files, "Pool derived files mismatch")
+    else:
+        # Load the previous catalog during migration. Its retired scheduler files
+        # are never used by the Render planner and leave the next publication.
+        require(plan.get("schema_version") == 1 and plan.get("bucket_count") == 144, "Unsupported probe plan")
+        legacy_paths = files.keys() - expected.files.keys()
+        require(all(path == "pool/task-plan.json" or re.fullmatch(
+            r"pool/(?:probes/[0-9]{3}|tasks/[01]-[0-9]+)\.json", path
+        ) for path in legacy_paths), "Unexpected legacy pool file")
+        if "render_task" in plan:
+            require(plan["render_task"].get("path") == TASK, "Wrong Render task path")
+            check_bytes(files.get(TASK), plan["render_task"])
     return expected
 
 

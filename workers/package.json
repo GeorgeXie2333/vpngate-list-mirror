@@ -1,12 +1,10 @@
 {
-  "name": "vpngate-tcp-probes",
+  "name": "vpngate-workers",
   "private": true,
   "type": "module",
   "scripts": {
-    "build:dashboard": "node build-dashboard.mjs",
-    "check:dashboard": "node build-dashboard.mjs --check",
     "test": "node --test test/*.test.mjs",
-    "check": "wrangler deploy --dry-run --config wrangler.probe-0.jsonc"
+    "check": "wrangler deploy --dry-run --config wrangler.render.jsonc"
   },
   "devDependencies": {
     "wrangler": "4.131.1"

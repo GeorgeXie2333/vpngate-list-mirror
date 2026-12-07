@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "vgate-tcp-probe-0",
+  "main": "src/worker.mjs",
+  "compatibility_date": "2026-09-12",
+  "workers_dev": true,
+  "observability": {"enabled": true},
+  "triggers": {"crons": ["14,44 * * * *"]},
+  "vars": {
+    "REPOSITORY": "GeorgeXie2333/vpngate-list-mirror",
+    "RENDER_PROBE_URL": "https://vpngate-render-probe.onrender.com"
+  },
+  "kv_namespaces": [{"binding": "RESULTS", "id": "b60a91eed5b6441b883f88bce51f068b"}]
+}

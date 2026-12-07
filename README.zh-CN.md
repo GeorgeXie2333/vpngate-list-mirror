@@ -10,7 +10,7 @@ Cloudflare Worker `vgate-list-update` 按 **每小时第 29、59 分钟（UTC）
 （`29,59 * * * *`，每天计划 48 次）触发 GitHub Actions，由其获取完整响应、校验并提交。
 GitHub Raw 提供小型版本索引，jsDelivr 按完整数据提交 SHA 分发文件。
 本项目不声称涵盖全球全部 VPN Gate 节点；国家、评分、Ping、速度和会话数均来自上游。
-上游指标不是本项目实测值。独立节点池提供“**Cloudflare Workers 观测到的 TCP 可达性**”，
+上游指标不是本项目实测值。独立节点池提供**从 Render 实测的 TCP 和 UDP VPN 连通性**，
 不代表 VPN 连接成功或用户所在地可达。本项目不连接 VPN、不执行配置、不创建 TUN，也不修改系统网络。
 清单更新不保证连接成功。
 
@@ -51,17 +51,9 @@ https://cdn.jsdelivr.net/gh/GeorgeXie2333/vpngate-list-mirror@latest/data/countr
 
 ## 累积节点池
 
-官方 API 会轮换返回的节点。独立节点池累积历史观察，上面的 CSV/JSON 仍严格对应单次
-响应。缺席节点最多保留七天；可探测的 TCP 节点在缺席满 24 小时且连续三个有效六小时
-轮次失败时可提前移除。未知、UDP、缺失和延期结果不累计失败。完整配置按内容哈希复用，
-消费端按需下载。
-
-TCP 常规检查目标为四小时，未知结果满一小时后可使用剩余容量重试。两个探测 Worker
-仍每五分钟执行，每次最多写一个 KV 批次（正常调度每天最多 576 次）。
-见[任务分配与诊断字段](docs/pool.zh-CN.md#探测与合并)。
-
-也可以用 [Render VPN 探测](docs/render-probe.zh-CN.md)取代 TCP 握手检查。启用后，TCP 和 UDP
-都会建立 OpenVPN 隧道并检查隧道内 HTTPS，消费者可用 `--vpn-verified` 筛选近期验证成功的节点。
+独立节点池累积官方 API 的观察，缺席节点最多保留七天。配置按内容哈希复用，消费端按需下载。
+Render 对 TCP、UDP 建立 OpenVPN 隧道，随后在隧道内用五秒完成 HTTPS 校验。使用
+`--vpn-verified` 可筛选近 12 小时验证成功的当前配置。试运行期间关闭提前清理。
 
 ```text
 https://cdn.jsdelivr.net/gh/GeorgeXie2333/vpngate-list-mirror@latest/pool/servers.json
@@ -78,10 +70,8 @@ python examples/consume_pool.py --country JP --output selected.ovpn
 node examples/consume_pool.mjs JP selected.ovpn
 ```
 
-两个探测 Worker 负责全部 TCP 连接；Actions 只读取 KV 中已完成的批次、合并和发布。
-读取接口未配置时，节点累积和七天过期仍正常运行，TCP 清理暂停。公开节点池和配置无需
-任何凭据。见[节点池协议与 API 示例](docs/pool.zh-CN.md)、[自行部署 Workers](docs/workers.zh-CN.md)。
-现有触发 Worker 及 `29,59 * * * *` 调度保持不变。
+Cloudflare 每半小时调度 Render，并将回传分片存入 KV。GitHub Actions 合并分片并发布
+节点目录。见[节点池协议](docs/pool.zh-CN.md)和[部署说明](docs/workers.zh-CN.md)。
 
 ## 新鲜度与一致性
 

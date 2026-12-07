@@ -3,8 +3,7 @@
 [中文](pool.zh-CN.md) · [Worker deployment](workers.md) · [Single-response v1 protocol](protocol.md)
 
 The pool accumulates observations from successful official API responses. It
-does not claim all worldwide nodes or independent VPN verification. Git is the
-authoritative state; KV is an expiring inbox of Worker observations. Original
+covers nodes reported by that source. Git records the published state, and KV temporarily stores Render observations. Original
 mirror endpoints retain their existing single-response semantics.
 
 ## Files and compatibility
@@ -12,16 +11,14 @@ mirror endpoints retain their existing single-response semantics.
 | Path | Purpose |
 | --- | --- |
 | `pool/latest.json` | `kind: "vpngate-pool"`, `schema_version: 1`, successful source fetch time, generation times, full data commit and file descriptors |
-| `pool/servers.json` | Sorted unique nodes, upstream metrics, observations, config references and TCP state |
+| `pool/servers.json` | Sorted unique nodes, upstream metrics, observations, config references and probe state |
 | `pool/countries.json` | Country codes, original names and counts, including unknown countries |
 | `pool/configs/<decoded-sha256>.json` | Exact original Base64 plus decoded configuration SHA-256 and byte size |
-| `pool/probe-plan.json` | 144 bucket descriptors and at most five current-source single-endpoint controls |
-| `pool/probes/000.json` … `143.json` | Lightweight ID/config hash/IP/endpoints/last-observed/prior-round records; no certificates or Base64 |
-| `pool/task-plan.json` | Version 2 descriptors for absolute execution slots; referenced and hashed by the probe plan |
-| `pool/tasks/<worker>-<slot>.json` | At most 35 target nodes, across the Worker partition, with per-target due times |
+| `pool/probe-plan.json` | Version 2 task pointer with the half-hour slot and SHA-256/byte count |
+| `pool/render-task.json` | Up to 250 TCP and UDP targets, plus four protocol controls; each record points to a hash-checked configuration |
 | `pool/state.json` | Processed batch UUIDs with rounds; maintenance state committed atomically with the pool |
 
-[JSON Schemas](../schemas/pool/v1/) describe these documents and Worker batches.
+[JSON Schemas](../schemas/pool/v1/) describe the pool documents.
 New optional fields are compatible; consumers may ignore them. Changing existing
 types, units, ID derivation, required paths or meanings requires a new schema
 version and coordinated publisher/Worker/consumer migration. Preserve supported
@@ -36,7 +33,7 @@ visibility are reported in Actions, not asserted by pre-push index timestamps.
 The index includes `source_url`, `server_count` and `workflow_run_url`.
 `files` describes both catalogs, the probe plan and state using exact `bytes`
 and `sha256`. Each catalog carries the same source time/count. The probe plan
-describes each bucket's path/hash/size. Node descriptors identify config files.
+describes the Render task's path, hash and size. Node descriptors identify config files.
 Every referenced path is relative to the repository root, pinned to the index's
 full 40-character `data_commit`. Do not use the root mirror index for pool files.
 
@@ -53,7 +50,8 @@ full 40-character `data_commit`. Do not use the root mirror index for pool files
 | `openvpn_config_sha256`, `openvpn_config_bytes` | Hash/size of decoded configuration bytes |
 | `config` | `{path, sha256, bytes}` of the JSON config file, distinct from decoded content hash/size |
 | `probe_targets`, `probe_reason` | Explicit validated endpoints, or empty with reason `udp`, `non_public_ip`, `complex_configuration`, `ambiguous_endpoint`, `ambiguous_protocol` |
-| `tcp_probe` | State described below, attributed to `cloudflare_workers` |
+| `tcp_probe` | Historical TCP-only observation attributed to `cloudflare_workers` |
+| `vpn_probe` | Current TCP or UDP OpenVPN result attributed to `render_warp` |
 
 `tcp_probe.status` is `reachable`, `unreachable`, `unknown` or `not_applicable`.
 It includes nullable `checked_at`, `last_success_at`, `round`, `worker_id`,
@@ -62,8 +60,7 @@ It includes nullable `checked_at`, `last_success_at`, `round`, `worker_id`,
 time, separate from upstream `ping_ms`; it is not throughput or ICMP latency.
 `connected_endpoint` identifies the successful IP/port. Unchecked and unsupported
 records keep null probe times. UDP is `not_applicable`; ambiguous configs remain
-`unknown`. Reappearing nodes clear failure counters; a config change resets all
-old-config probe state. A reachable observation remains historical: check its age.
+`unknown`. The historical result is retained while its configuration matches. A reachable observation remains historical: check its age.
 
 Config JSON has `kind: "vpngate-pool-config"`, schema 1 and the three fields
 `openvpn_config_base64`, `openvpn_config_sha256`, `openvpn_config_bytes`.
@@ -72,122 +69,20 @@ decoded bytes, and save only if needed. No parser or example executes directives
 
 ## Scheduling and merge rules
 
-Failure round = `floor(unix_seconds / 21600)`, aligned to UTC 00/06/12/18.
-It remains six hours even though regular checks now target four hours. Bucket =
-`int(id_without_v1_prefix[:8], 16) % 144`; Worker 0 owns 0–71 and Worker 1 owns
-72–143. The two Workers retain their five-minute Cron schedules and do not claim
-independent geographical vantage points.
+The planner orders nodes by their current configuration's next due time. It
+schedules reopening at eleven hours and uses unused capacity for retries. Coverage
+counts distinct current configurations attempted in the last 12 hours.
 
-The publisher fills task packs across buckets within each Worker's partition.
-Each pack contains at most 35 nodes and 35 distinct target endpoints, reserving
-five endpoint slots for current-source controls. Never-attempted and overdue
-four-hour checks go first, oldest first. Unknown results become eligible for an
-opportunistic retry after one hour, only using capacity left by regular checks.
-Four hours is a target, not a guarantee; overflow and platform failures can delay it.
+Render uses usque and WARP HTTP/2 to connect to each endpoint. `vpn_probe` records
+the protocol, source `render_warp`, configuration hash, outcome and stage, the
+most recent attempt and success timestamps, and OpenVPN/HTTPS timing. A verified
+result requires an OpenVPN tunnel and a certificate-validated empty HTTPS 204.
+Missing controls or infrastructure errors suppress failure accumulation.
 
-`pool/probe-plan.json` remains schema 1 and retains legacy buckets. Its additive
-`task_protocol_version: 2` and `task_manifest` descriptor identify
-`pool/task-plan.json`. This schema-2 manifest maps `worker_id:slot` to task file
-path/bytes/SHA-256; `slot = floor(scheduled_milliseconds / 300000)` is absolute.
-`pool/tasks/<worker_id>-<slot>.json` contains schema 2, worker ID, slot, nominal
-`scheduled_at`, and targets with `next_probe_at`. All four reads (Raw pool index,
-probe plan, task manifest, selected task) pin to the index's full commit after
-discovery and validate sizes/hashes. No whole-pool download or KV scheduling lock
-is needed. A missing task produces `no_due_targets`; it cannot select another slot.
-
-Tasks are reserved in Git. Each publication preserves existing assignments through
-30 minutes ahead and replans the later three-hour fallback horizon. Deleted nodes
-and changed configurations are removed from reservations, and target metadata is
-refreshed from the current pool. The past three hours of assignments remain for
-delayed Cron delivery. Recent reservations prevent immediate duplicate assignment;
-missing results reserve work for only 30 minutes and never count as observations.
-There is no exactly-once execution guarantee: delayed/duplicate events and eventual
-KV visibility are handled by idempotent result merging. Normal scheduling still
-makes at most 576 KV writes per day, one unique object per nonempty invocation.
-
-Only pure TCP configs with explicit ports and public numeric remote addresses equal
-to CSV IP are eligible. Up to eight distinct top-level remotes and explicit protocol
-overrides are supported. Domains, proxies, includes, connection blocks and uncertain
-protocols remain records without guessed endpoints. Source observations older than
-three hours pause probing; invocation delay is independently limited to three hours.
-Task selection uses scheduled time; failure rounds use actual execution time.
-
-Each invocation processes at most 40 unique endpoints including up to five controls,
-with four concurrent sockets, a three-second connection timeout and 45 seconds of
-probe budget. No application data is sent. Any successful endpoint establishes TCP
-reachability; all endpoints must complete with valid failures to mark unreachable.
-Platform restrictions, port 25, resource errors and unclassified exceptions remain
-unknown. Every socket is actively closed. Cleanup waits one second for `close()` or
-`closed` to fulfill; rejection alone is not confirmation. An unconfirmed slot stays
-reserved while other lanes continue. If more work remains, it may wait up to five
-additional seconds for positive closure confirmation and then reuse that slot.
-Recovery waiting reserves four seconds for the next connection and cleanup within
-the same 45-second budget. Unconfirmed slots are never reused, and at most four
-sockets can remain outstanding, leaving capacity for KV. Confirmed `opened` success
-survives cleanup trouble; an ambiguous failed connection stays unknown.
-
-Result batches use schema 2 for task packs and schema 1 for legacy buckets. V2 replaces
-`bucket`/`bucket_sha256` with `task_slot`, `task_path`, `task_sha256` and
-`task_manifest_sha256`; other result/guard fields and KV key/TTL are unchanged.
-[Probe v2 schemas](../schemas/probe/v2/) document the task plan, task and batch.
-Actions accepts both versions and validates the Worker's partition, configuration,
-endpoints and times. It reads completed current/previous-round batches without waiting
-for probes, and never connects to node IPs. Hashes establish consistency, not an
-independent authentication of Worker observations.
-
-A result whose every endpoint is `budget` is pure deferral: it does not overwrite
-status, `checked_at`, attempt time, or a failure streak. Partial attempts can still
-produce unknown. Optional `tcp_probe.last_attempted_at`/`last_attempt_status` track
-the latest processed attempt separately from the retained result. Same-round success
-still wins, so a later failed attempt can update attempt age while `checked_at` and
-reachable status continue to refer to the earlier success. Historical records without
-these fields fall back to `checked_at` for scheduling; old unknown records cannot be
-retroactively distinguished from previously recorded deferrals.
-
-`pool.probe_diagnostics` in the Actions log and summary reports:
-
-- `reported_nodes`, `attempted_nodes`, `definitive_nodes`, `unattempted_nodes`:
-  result rows, rows with any processed endpoint, reachable/unreachable rows, and
-  completely deferred rows. They exclude controls and are batch totals before
-  per-node stale/same-round conflict resolution, not unique pool changes.
-- `processed_endpoints` includes locally rejected unsupported targets;
-  `socket_attempts` excludes unsupported and budget results. Both include controls
-  and count unique endpoints within each batch, not across batches.
-- `endpoint_error_counts` and `cleanup_error_counts` are recomputed from validated
-  endpoint records. `close_timeout`/`close_rejected` describe the initial cleanup
-  deadline; later confirmed releases are counted by `recovered_sockets`.
-- `unclosed_sockets`, `recovered_sockets`, `budget_exhausted_batches` and
-  `socket_stopped_batches` distinguish retained slots, recovered slots, time budget
-  exhaustion and all-four-slots-blocked stops. `deferred` includes rollout/capacity
-  exclusions and partially or completely unattempted nodes. These are not failures.
-
-Diagnostics travel in the existing batch object and need no additional KV write.
-Worker logs expose `schema_version`, `task_slot`, `attempted_endpoints`,
-`endpoint_error_counts`, `unclosed_sockets`, `recovered_sockets`, `budget_exhausted`
-and `stop_reason`. The public catalog does not contain per-endpoint error logs.
-
-- Ignore results for removed nodes/old configs, older rounds, over 12 hours old,
-  or anomalous times (up to five minutes clock tolerance; two-minute batch limit).
-- A duplicate round counts at most once; same-round success wins. Round gaps
-  restart the failure streak. Source observations after the probe prevent old
-  failures from driving removal.
-- No matching successful control, or at least ten completed nodes with 80% or
-  more failures, guards the batch against failure accumulation/TCP removal.
-- Absence alone retains a node. A **new valid failure** may remove it once absent
-  at least 24 hours and three consecutive rounds have failed. With no new result,
-  an old streak does not trigger cleanup. Unknown/UDP/deferred results add no failures.
-- After seven days without source observation, expire the record even if TCP
-  reachable. Capacity eviction removes oldest absent records first and is reported
-  separately. Current-source records take priority.
-- Limits: 5,000 nodes, 64 MiB referenced config JSON, 16 MiB per catalog, 64 KiB
-  index/plan/task, 256 KiB per legacy probe bucket, 128 KiB decoded config. Invalid/over-capacity current source or an
-  invalid previous pool stops publication without overwriting the last success.
-
-KV uses unique `results/<round>/<uuid>` keys with a 72-hour TTL, one write per
-nonempty invocation. No shared latest key or per-node writes. Eventual consistency
-can delay listing or reads; missing results are not failures. Applied batch IDs
-live in Git and acknowledge only with a confirmed fast-forward push. Replays are
-idempotent. KV read failure pauses TCP updates/cleanup but allows source publishing.
+When early pruning is enabled, a node is eligible after at least 24 hours of
+absence and valid failures in three consecutive 12-hour rounds. The latest
+source returning a node, a changed configuration, or a verified result resets
+failure history. Seven-day expiry and the 5,000-node pool cap also apply.
 
 ## Public consumers
 
@@ -223,7 +118,7 @@ async function refresh() {
   const japan = current.servers.filter(n => n.country_code === "JP");
   if (japan.length) {
     const bytes = await loadPoolConfig(current, japan[0]);
-    console.log(current.index.source_fetched_at, japan[0].tcp_probe, bytes.length);
+    console.log(current.index.source_fetched_at, japan[0].vpn_probe, bytes.length);
   }
 }
 await refresh(); // UI should catch errors and show the retained cache's age.

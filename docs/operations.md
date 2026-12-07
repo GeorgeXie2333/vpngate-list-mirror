@@ -175,24 +175,12 @@ checked again if browser access changes; they are not controlled by this repo.
 
 ## Node pool operation
 
-See [manual Worker/KV deployment](workers.md) and [pool protocol](pool.md).
-Repository variables `POOL_ENABLED=false` and `TCP_PRUNE_ENABLED=false` pause
-pool updates and TCP-based removal respectively; absent values default to true.
-Disabling the pool retains its previous files and lets its visible timestamp
-age. Disabling TCP pruning still applies observations/probe statuses, seven-day
-record expiry and capacity eviction. No probe reader configured means no new
-TCP result updates or TCP removals. A failed reader is a soft error: the original
-mirror and source observations still publish.
-
-The summary's `pool` object reports `reader.status/errors/pending`, added/count,
-configuration changes/reused bytes, processed/guarded batches, deferred nodes,
-oldest probe age, never-probed count and removals split into `tcp_removed`,
-`expired`, `capacity_evicted`. KV absence/lag is never counted as node failure.
-The pool is seeded only from the existing latest snapshot, not the whole Git history.
-
-Pool publication additionally verifies its two catalogs, probe plan and one
-configuration via CDN and Raw at the pool commit. `pool_visibility` reports
-these HTTPS downloads; they are not node TCP probes.
+`POOL_ENABLED=false` pauses pool publication. `VPN_PRUNE_ENABLED=false` pauses
+early pruning while Render continues to verify nodes. The Actions summary
+`pool.vpn_coverage` reports rolling attempts, outcomes, unsupported profiles, and
+the oldest unattempted configuration. See [Worker deployment](workers.md) for
+dispatch and KV settings and [the Render runbook](render-probe.zh-CN.md) for
+capacity and deployment checks.
 
 ## History and dependency maintenance
 

@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "vgate-list-update",
+  "main": "src/sync.mjs",
+  "compatibility_date": "2026-09-12",
+  "workers_dev": true,
+  "observability": {"enabled": true},
+  "triggers": {"crons": ["29,59 * * * *"]},
+  "vars": {"REPOSITORY": "GeorgeXie2333/vpngate-list-mirror"}
+}
