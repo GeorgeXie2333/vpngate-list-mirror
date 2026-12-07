@@ -131,22 +131,9 @@ Web Crypto 校验。确认响应可读取而非 opaque，三个数据文件和�
 
 ## 节点池运维
 
-参见[自行部署 Worker/KV](workers.zh-CN.md)、[节点池协议](pool.zh-CN.md)。仓库变量
-`POOL_ENABLED=false` 暂停池更新，保留旧文件且其时间继续变旧；`TCP_PRUNE_ENABLED=false`
-只暂停 TCP 清理，仍更新观察和探测状态、执行七天过期及容量淘汰。两项未设置均默认 true。
-没有配置读取接口时，不更新 TCP 结果、不执行 TCP 清理。读取失败为软错误，原始镜像和
-源站观察仍可发布。池只从已有最新快照开始，不导入全部 Git 历史。
-
-摘要 `pool` 报告读取状态／异常／待重试量、新增和总数、配置变化及复用字节数、已处理及
-受保护批次、延期节点数、最旧探测年龄、未探测数。移除分为 `tcp_removed`、`expired`、
-`capacity_evicted` 三种原因。KV 不可见或延迟绝不算失败。
-
-发布后 `pool_visibility` 额外检查池目录、探测清单和一份配置的同 SHA CDN／Raw 文件。
-这只是 HTTPS 下载验证，不是 Actions 对节点发起 TCP 探测。
-
-池额外保留最多 64 MiB 当前引用的配置文件和最多 5,000 个节点的目录。按每天 48 次计算，
-仅每次变化的 1 MiB 目录就会产生约 17.1 GiB/年的逻辑版本量，尚未计算 Git 压缩。
-配置不变时复用 blob；新配置仍持续增加历史。失去引用后只删除工作树文件，不清除历史。
+`POOL_ENABLED=false` 暂停更新节点池。`VPN_PRUNE_ENABLED=false` 关闭提前清理，
+Render 会继续探测。Actions 摘要的 `pool.vpn_coverage` 提供滚动尝试数、结果、不受支持的配置
+和最早未测配置。见 [Workers 配置](workers.zh-CN.md)和 [Render 运行手册](render-probe.zh-CN.md)。
 
 ## 历史与依赖维护
 

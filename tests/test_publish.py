@@ -11,7 +11,9 @@ from mirror.publish import Git, git_environment, publish
 from mirror.snapshot import build_snapshot, parse_json, verify_files
 from support import RUN_URL, TIME, fixture
 from mirror.pool import build_pool, verify_pool
-from test_pool import source, at, report as batch_report
+from test_pool import source, at, nodes
+from test_render_probe import batch as render_batch
+from mirror.validate import parse_utc
 
 
 class PublishTests(unittest.TestCase):
@@ -177,7 +179,8 @@ class PublishTests(unittest.TestCase):
         self.publish(pool_enabled=True)
         before = self.head()
         first_pool = build_pool(self.snapshot, at())
-        batch = batch_report(first_pool, 24)
+        row = nodes(first_pool)[0]
+        batch = render_batch(row, parse_utc(at(24)), "verified", config=row["openvpn_config_sha256"])
         self.snapshot = source("1.1.1.1")
         reader = lambda processed: ([batch], {"status": "read"})
         def stop(*args):

@@ -7,9 +7,9 @@ TCP 和 UDP 由同一个免费 Web Service 探测。外层是 usque 的 WARP HTT
 ## 部署顺序
 
 1. 将本次代码部署到默认分支。用 [render.yaml](../render.yaml) 创建 **Free** Docker Web Service，根目录为 `render-probe`。这个目录会限定自动部署范围，数据快照发布不会触发镜像构建。启动前用同版本 usque 注册一次 WARP Free，在 Render 增加名为 `usque.json` 的 Secret File，放入生成的配置。配置含设备私钥。
-2. 保留探测 Worker 0 和原有 KV 绑定。部署新 Worker 后，将它的定时器调为 `14,44 * * * *`（UTC），暂停另一个 TCP 探测 Worker 的定时器。设置 `RENDER_PROBE_URL` 为 Render 的 HTTPS origin。将 Worker 0 的 HTTPS origin 填入 Render 的 `WORKER_RESULTS_ORIGIN`。负责触发 GitHub Actions 的定时器继续在原时段运行。
+2. 保留探测 Worker 0 和原有 KV 绑定。按 [Workers 配置](workers.zh-CN.md)部署三个 Worker。Render 调度定时器为 `14,44 * * * *`（UTC）。设置 `RENDER_PROBE_URL` 为 Render 的 HTTPS origin。将 Worker 0 的 HTTPS origin 填入 Render 的 `WORKER_RESULTS_ORIGIN`。负责触发 GitHub Actions 的定时器继续在原时段运行。
 3. 分别生成两个至少 32 字符的秘密。Worker 0 与 Render 同时配置相同的 `RENDER_TRIGGER_TOKEN` 和 `RENDER_WRITE_TOKEN`。原有 `PROBE_READ_TOKEN` 和 `PROBE_RESULTS_URL` 继续只供 GitHub Actions 读取已完成分片。Render 的 `/v1/run` 仅接受定时器提供的固定仓库任务引用。
-4. 设置 GitHub 仓库变量 `RENDER_PROBE_ENABLED=true`、`VPN_PRUNE_ENABLED=false`，运行一次已有同步流程发布首个 Render 任务。Worker 日志应出现 `render_accepted`。Render 启动完成后应输出已派发、实际尝试、验证成功和可累计失败数。下一次同步摘要的 `pool.vpn_coverage` 按 12 小时窗口统计结果；只有实际尝试计入覆盖。
+4. 设置 GitHub 仓库变量 `VPN_PRUNE_ENABLED=false`，运行一次已有同步流程发布首个 Render 任务。Worker 日志应出现 `render_accepted`。Render 启动完成后应输出已派发、实际尝试、验证成功和可累计失败数。下一次同步摘要的 `pool.vpn_coverage` 按 12 小时窗口统计结果；只有实际尝试计入覆盖。
 
 ## 验收
 
