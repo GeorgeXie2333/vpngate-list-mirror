@@ -38,6 +38,7 @@ const (
 	// in-flight sessions, callbacks, idle traffic, and workspace usage.
 	defaultEgressBytes = 2_350_000
 	maxEgressBytes     = 2_850_000
+	probeDrainBytes    = 150_000
 )
 
 func stamp(t time.Time) string { return t.UTC().Format(timeLayout) }
@@ -71,6 +72,7 @@ type result struct {
 type service struct {
 	ctx                      context.Context
 	repo, resultURL          string
+	warpConfig               string
 	triggerToken, writeToken string
 	concurrency, maxNodes    int
 	egressBytes              uint64
@@ -109,10 +111,12 @@ func newService(ctx context.Context) (*service, error) {
 	if err != nil {
 		return nil, err
 	}
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.Proxy = nil
 	return &service{
 		ctx: ctx, repo: repo, resultURL: origin.String(), triggerToken: trigger, writeToken: write,
 		concurrency: concurrency, maxNodes: nodes, egressBytes: uint64(egressBytes), lastSlot: -1,
-		client: &http.Client{Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error {
+		client: &http.Client{Transport: transport, Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		}},
 	}, nil
@@ -132,7 +136,7 @@ func positiveSetting(name string, fallback, maximum int) (int, error) {
 
 func (s *service) start(w http.ResponseWriter, r *http.Request) {
 	if subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+s.triggerToken)) != 1 {
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		w.WriteHeader(http.StatusUnauthorized)
 		return
 	}
 	var job request
@@ -142,7 +146,7 @@ func (s *service) start(w http.ResponseWriter, r *http.Request) {
 		!commitPattern.MatchString(job.Commit) || job.Task.Path != "pool/render-task.json" ||
 		!digestPattern.MatchString(job.Task.Hash) || job.Task.Size <= 0 || job.Task.Size > 262144 ||
 		job.Slot != time.Now().Unix()/1800 {
-		http.Error(w, "invalid job", http.StatusBadRequest)
+		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
 	s.mu.Lock()
@@ -152,7 +156,7 @@ func (s *service) start(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.busy {
-		http.Error(w, "batch busy", http.StatusServiceUnavailable)
+		w.WriteHeader(http.StatusServiceUnavailable)
 		return
 	}
 	s.lastSlot, s.busy = job.Slot, true
@@ -323,6 +327,7 @@ func (s *service) run(job request) {
 		return true
 	}
 	defer func() {
+		s.client.CloseIdleConnections()
 		if txEnd, ok := sentBytes(); ok && txEnd >= txStart {
 			log.Printf("slot=%d container_tx_bytes=%d egress_budget_reached=%t", job.Slot, txEnd-txStart, egressStopped.Load())
 		}
@@ -352,10 +357,44 @@ func (s *service) run(job request) {
 		}
 	}
 	work.Targets = work.Targets[:min(s.maxNodes, len(work.Targets))]
-	ready, stop := context.WithTimeout(ctx, 45*time.Second)
+	if len(work.Targets) == 0 {
+		log.Printf("slot=%d no_due_targets", job.Slot)
+		return
+	}
+	if !canStart() {
+		return
+	}
+	probeContext, stopProbes := context.WithCancel(ctx)
+	var batchProcesses sync.WaitGroup
+	batchProcesses.Go(func() { superviseWarp(probeContext, s.warpConfig) })
+	batchProcesses.Go(func() {
+		tick := time.NewTicker(100 * time.Millisecond)
+		defer tick.Stop()
+		for {
+			select {
+			case <-probeContext.Done():
+				return
+			case <-tick.C:
+				current, ok := sentBytes()
+				if !ok || current < txStart || current-txStart >= s.egressBytes+probeDrainBytes {
+					egressStopped.Store(true)
+					log.Printf("slot=%d cancel_inflight_probes reason=egress_budget", job.Slot)
+					stopProbes()
+					return
+				}
+			}
+		}
+	})
+	defer func() {
+		stopProbes()
+		batchProcesses.Wait()
+		log.Printf("slot=%d warp_stopped", job.Slot)
+	}()
+	ready, stop := context.WithTimeout(probeContext, 45*time.Second)
 	ok := waitForWarp(ready)
 	stop()
 	if !ok {
+		stopProbes()
 		log.Printf("slot=%d warp_unavailable", job.Slot)
 		for chunk := range slices.Chunk(work.Targets, chunkLimit) {
 			outcomes := make([]result, 0, len(chunk))
@@ -370,7 +409,7 @@ func (s *service) run(job request) {
 		return
 	}
 
-	controls := s.runSet(ctx, job.Commit, work.Controls, nil)
+	controls := s.runSet(probeContext, job.Commit, work.Controls, nil)
 	logControls(job.Slot, "before", controls)
 	before := successfulControls(controls)
 	var observed []result
@@ -379,7 +418,7 @@ func (s *service) run(job request) {
 			break
 		}
 		// Reserve time to publish buffered progress and recheck the controls.
-		workContext, finish := context.WithDeadline(ctx, start.Add(batchBudget-35*time.Second))
+		workContext, finish := context.WithDeadline(probeContext, start.Add(batchBudget-35*time.Second))
 		if !waitForWarp(workContext) {
 			finish()
 			break
@@ -399,14 +438,15 @@ func (s *service) run(job request) {
 	}
 	var confirmed []result
 	var after map[string]bool
-	if len(observed) > 0 && ctx.Err() == nil && warpHealthy(ctx) {
-		controls = s.runSet(ctx, job.Commit, work.Controls, nil)
+	if len(observed) > 0 && probeContext.Err() == nil && warpHealthy(probeContext) {
+		controls = s.runSet(probeContext, job.Commit, work.Controls, nil)
 		logControls(job.Slot, "after", controls)
 		after = successfulControls(controls)
-		if ctx.Err() == nil {
+		if probeContext.Err() == nil {
 			confirmed = guardFailures(observed, before, after)
 		}
 	}
+	stopProbes()
 	for chunk := range slices.Chunk(confirmed, chunkLimit) {
 		if !s.send(ctx, start, chunk) {
 			break
@@ -528,12 +568,14 @@ func main() {
 	if _, err := os.Stat(warpConfig); err != nil {
 		log.Fatal("missing readable usque configuration")
 	}
-	go superviseWarp(ctx, warpConfig)
+	service.warpConfig = warpConfig
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /v1/run", service.start)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
+	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNotFound) })
 	server := &http.Server{Addr: ":" + port, Handler: mux, ReadTimeout: 10 * time.Second,
-		WriteTimeout: 10 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
+		WriteTimeout: 10 * time.Second, MaxHeaderBytes: 8192}
+	server.SetKeepAlivesEnabled(false)
 	go func() {
 		<-ctx.Done()
 		timeout, cancel := context.WithTimeout(context.Background(), 5*time.Second)
