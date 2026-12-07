@@ -73,6 +73,11 @@ Render 通过 usque 和 WARP HTTP/2 建立 OpenVPN 会话。`vpn_probe` 记录�
 启用提前清理后，节点需缺席上游至少 24 小时，且连续三个 12 小时轮次中都记录有效失败。
 上游重新列出节点、配置变化或探测成功会重置失败计数。七天过期和 5,000 个节点上限继续适用。
 
+经维护者启用的本机十轮复测记录在 `local_vpn_probe`。该字段注明固定快照提交、实际尝试数、
+成功数、有效失败数和最近成功时间。一次性复测只移除已缺席满 24 小时、当前配置十次均未成功、
+至少两次间隔六小时确认失败且此后未被 Render 验证成功的节点。`--vpn-verified` 也接受本机
+复测在有效期内的成功记录。Render 的常规排程和覆盖独立统计。
+
 ## 消费端
 
 发现地址：[pool/latest.json](https://raw.githubusercontent.com/GeorgeXie2333/vpngate-list-mirror/main/pool/latest.json)。

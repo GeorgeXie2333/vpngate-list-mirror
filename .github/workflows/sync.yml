@@ -31,6 +31,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           POOL_ENABLED: ${{ vars.POOL_ENABLED != 'false' }}
           VPN_PRUNE_ENABLED: ${{ vars.VPN_PRUNE_ENABLED == 'true' }}
+          LOCAL_VPN_SWEEP_COMMIT: ${{ vars.LOCAL_VPN_SWEEP_COMMIT }}
           # Optional authenticated read-only KV endpoint. Never probe nodes here.
           PROBE_RESULTS_URL: ${{ vars.PROBE_RESULTS_URL }}
           PROBE_READ_TOKEN: ${{ secrets.PROBE_READ_TOKEN }}

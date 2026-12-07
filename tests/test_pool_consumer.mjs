@@ -19,6 +19,7 @@ test("VPN filtering requires a recent success on the current configuration", () 
   assert.equal(vpnVerified({...row, openvpn_config_sha256: "b".repeat(64)}, now), false);
   assert.equal(vpnVerified({...row, vpn_probe: {...row.vpn_probe, status: "failed"}}, now), false);
   assert.equal(vpnVerified({openvpn_config_sha256: hash}, now), false);
+  assert.equal(vpnVerified({openvpn_config_sha256: hash, local_vpn_probe: row.vpn_probe}, now), true);
 });
 const reader=(input,calls=[],badCDN=false)=>async url=>{
   calls.push(url);

@@ -366,6 +366,28 @@
             "consecutive_failures": {"type": "integer", "minimum": 0},
             "failure_round": {"type": ["integer", "null"], "minimum": 0}
           }
+        },
+        "local_vpn_probe": {
+          "type": "object",
+          "required": ["protocol", "probe_source", "sweep_commit", "config_sha256", "status", "stage", "checked_at",
+                       "attempts", "successes", "confirmed_failures", "last_success_at", "connect_ms", "https_ms"],
+          "properties": {
+            "protocol": {"enum": ["tcp", "udp"]},
+            "probe_source": {"const": "local_warp"},
+            "sweep_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+            "config_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+            "status": {"enum": ["verified", "failed", "unknown"]},
+            "stage": {"enum": ["connected", "openvpn", "https", "warp", "config", "config_fetch", "resource", "control"]},
+            "checked_at": {"type": "string", "format": "date-time"},
+            "last_success_at": {"type": ["string", "null"], "format": "date-time"},
+            "first_confirmed_failure_at": {"type": ["string", "null"], "format": "date-time"},
+            "last_confirmed_failure_at": {"type": ["string", "null"], "format": "date-time"},
+            "attempts": {"type": "integer", "minimum": 0, "maximum": 10},
+            "successes": {"type": "integer", "minimum": 0, "maximum": 10},
+            "confirmed_failures": {"type": "integer", "minimum": 0, "maximum": 10},
+            "connect_ms": {"type": ["integer", "null"], "minimum": 0, "maximum": 15000},
+            "https_ms": {"type": ["integer", "null"], "minimum": 0, "maximum": 5000}
+          }
         }
       },
       "additionalProperties": true
