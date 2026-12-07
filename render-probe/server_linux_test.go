@@ -34,6 +34,15 @@ func TestGuardPerProtocol(t *testing.T) {
 	}
 }
 
+func TestExhaustedEgressBudgetDefersUnstartedNodes(t *testing.T) {
+	s := service{concurrency: 8}
+	nodes := []target{{ID: "defer-this-node"}, {ID: "defer-this-too"}}
+	rows := s.runSet(context.Background(), "", nodes, func() bool { return false })
+	if len(rows) != 0 {
+		t.Fatal("unstarted nodes produced probe results")
+	}
+}
+
 func TestOpenVPNUsesSOCKSForBothTransports(t *testing.T) {
 	if _, err := exec.LookPath("openvpn"); err != nil {
 		t.Skip("OpenVPN binary is exercised in the container build")
