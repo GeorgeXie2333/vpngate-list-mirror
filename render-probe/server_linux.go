@@ -361,6 +361,9 @@ func (s *service) run(job request) {
 		log.Printf("slot=%d no_due_targets", job.Slot)
 		return
 	}
+	if !canStart() {
+		return
+	}
 	probeContext, stopProbes := context.WithCancel(ctx)
 	var batchProcesses sync.WaitGroup
 	batchProcesses.Go(func() { superviseWarp(probeContext, s.warpConfig) })
@@ -391,6 +394,7 @@ func (s *service) run(job request) {
 	ok := waitForWarp(ready)
 	stop()
 	if !ok {
+		stopProbes()
 		log.Printf("slot=%d warp_unavailable", job.Slot)
 		for chunk := range slices.Chunk(work.Targets, chunkLimit) {
 			outcomes := make([]result, 0, len(chunk))
