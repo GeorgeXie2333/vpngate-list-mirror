@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
-from mirror.render_probe import BATCH_SIZE, coverage, make_task, merge, selectable, verify_state
+from mirror.render_probe import BATCH_SIZE, coverage, make_task, merge, selectable, verify_local_state, verify_state
 from mirror.pool import build_pool, utc_round, verify_pool
 from mirror.snapshot import json_bytes, parse_json
 from test_pool import source, RUN_URL
@@ -35,6 +35,36 @@ def batch(row, instant, status, *, attempted=True, config=HASH):
 
 
 class RenderProbeTests(unittest.TestCase):
+    def test_local_sweep_uses_its_own_state_and_only_prunes_confirmed_absent_nodes(self):
+        old, current, recently_reached = (node(i) for i in range(3))
+        current["present_in_latest_source"] = True
+        nodes = {row["id"]: row for row in (old, current, recently_reached)}
+        processed = {}
+        commit = "d" * 40
+        at = timestamp(NOW)
+
+        def local_fail(row):
+            result = batch(row, NOW, "failed")
+            result.update(probe_source="local_warp", sweep_commit=commit)
+            result["results"][0].update(attempts=10, successes=0, confirmed_failures=2, last_success_at=None,
+                                       first_confirmed_failure_at=timestamp(NOW - timedelta(hours=7)),
+                                       last_confirmed_failure_at=at)
+            return result
+
+        rejected = merge(nodes, [local_fail(old)], processed, at, False, "c" * 40)
+        self.assertEqual(rejected["render_batches_invalid"], 1)
+        self.assertIn(old["id"], nodes)
+        render = batch(recently_reached, NOW - timedelta(hours=1), "verified")
+        result = merge(nodes, [local_fail(old), local_fail(current), local_fail(recently_reached), render],
+                       processed, at, False, commit)
+        self.assertEqual(result["local_sweep_pruned"], 1)
+        self.assertEqual(result["local_sweep_batches_applied"], 3)
+        self.assertEqual(result["render_batches_applied"], 1)
+        self.assertIn(current["id"], nodes)
+        self.assertIn(recently_reached["id"], nodes)
+        self.assertEqual(coverage(nodes.values(), at)["attempted_12h"], 1)
+        verify_local_state(current, at)
+
     def test_pool_publication_includes_verifiable_task_and_current_results(self):
         at = timestamp(NOW)
         original = build_pool(source(), at)

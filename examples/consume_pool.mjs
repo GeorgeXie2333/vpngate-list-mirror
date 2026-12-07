@@ -119,12 +119,17 @@ export async function loadPoolConfig(pool, row, {repo = "GeorgeXie2333/vpngate-l
   return decoded;
 }
 
+function verifiedObservation(row, now = Date.now()) {
+  return [row.vpn_probe, row.local_vpn_probe].filter(probe => {
+    if (!probe || !["verified", "unknown"].includes(probe.status) || probe.config_sha256 !== row.openvpn_config_sha256 ||
+        typeof probe.last_success_at !== "string") return false;
+    const at = Date.parse(probe.last_success_at);
+    return Number.isFinite(at) && at >= now - 12 * 60 * 60 * 1000 && at <= now + 300000;
+  }).sort((a, b) => b.last_success_at.localeCompare(a.last_success_at))[0];
+}
+
 export function vpnVerified(row, now = Date.now()) {
-  const probe = row.vpn_probe;
-  if (!probe || !["verified", "unknown"].includes(probe.status) || probe.config_sha256 !== row.openvpn_config_sha256 ||
-      typeof probe.last_success_at !== "string") return false;
-  const at = Date.parse(probe.last_success_at);
-  return Number.isFinite(at) && at >= now - 12 * 60 * 60 * 1000 && at <= now + 300000;
+  return Boolean(verifiedObservation(row, now));
 }
 
 if (typeof process !== "undefined" && process.versions?.node && process.argv[1]) {
@@ -145,7 +150,8 @@ if (typeof process !== "undefined" && process.versions?.node && process.argv[1])
       await mkdir(dirname(target),{recursive:true});
       pending = resolve(dirname(target),`.${basename(target)}.${crypto.randomUUID()}.pending`);
       await writeFile(pending,config,{flag:"wx"}); await rename(pending,target); pending = null;
-      console.log(`Saved ${output}; node last seen ${node.last_seen_at}; VPN ${node.vpn_probe?.status ?? "unverified"}`);
+      const observation = verifiedObservation(node) ?? node.vpn_probe ?? node.local_vpn_probe;
+      console.log(`Saved ${output}; node last seen ${node.last_seen_at}; VPN ${observation?.status ?? "unverified"}`);
     } catch (error) { console.error(error.message); process.exitCode = 1; }
     finally { if (pending) await unlink(pending).catch(() => {}); }
   }

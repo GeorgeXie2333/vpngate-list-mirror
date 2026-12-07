@@ -160,6 +160,7 @@ def main(argv=None):
                                  token=os.environ["GH_TOKEN"],
                                  pool_enabled=os.environ.get("POOL_ENABLED", "true").lower() != "false",
                                  vpn_prune=os.environ.get("VPN_PRUNE_ENABLED", "false").lower() == "true",
+                                 local_sweep=os.environ.get("LOCAL_VPN_SWEEP_COMMIT"),
                                  result_reader=lambda processed: collect_batches(
                                      os.environ.get("PROBE_RESULTS_URL", ""), os.environ.get("PROBE_READ_TOKEN", ""),
                                      fetched_at, processed)))
