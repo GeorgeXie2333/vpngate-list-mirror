@@ -3,6 +3,7 @@ services:
     name: vpngate-render-probe
     runtime: docker
     plan: free
+    autoDeployTrigger: "off"
     rootDir: render-probe
     dockerfilePath: ./Dockerfile
     healthCheckPath: /healthz
@@ -19,3 +20,5 @@ services:
         value: "10"
       - key: PROBE_CONCURRENCY
         value: "8"
+      - key: PROBE_EGRESS_BYTES_PER_BATCH
+        value: "2350000"

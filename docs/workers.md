@@ -5,7 +5,7 @@
 | Worker | Wrangler configuration | Schedule in UTC |
 | --- | --- | --- |
 | `vgate-list-update` | `wrangler.sync.jsonc` | `29,59 * * * *` dispatches the GitHub publication workflow |
-| `vgate-tcp-probe-0` | `wrangler.render.jsonc` | `14,44 * * * *` dispatches the signed task reference to Render and serves the authenticated KV inbox |
+| `vgate-tcp-probe-0` | `wrangler.render.jsonc` | `14,44 * * * *` dispatches the hash-checked task reference to Render and serves the authenticated KV inbox |
 | `vgate-tcp-probe-1` | `wrangler.retired.jsonc` | No cron. Its previous URL responds with HTTP 410 |
 
 Use Wrangler from the `workers` directory. Log in to the workspace that owns the

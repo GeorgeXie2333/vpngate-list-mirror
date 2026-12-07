@@ -22,6 +22,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -33,6 +34,9 @@ const (
 	batchLimit  = 250
 	chunkLimit  = 50
 	batchBudget = 13 * time.Minute
+	// 1,488 half-hours in a 31-day month. Leave room for control checks,
+	// in-flight sessions, callbacks, idle traffic, and workspace usage.
+	defaultEgressBytes = 2_350_000
 )
 
 func stamp(t time.Time) string { return t.UTC().Format(timeLayout) }
@@ -68,6 +72,7 @@ type service struct {
 	repo, resultURL          string
 	triggerToken, writeToken string
 	concurrency, maxNodes    int
+	egressBytes              uint64
 	client                   *http.Client
 	mu                       sync.Mutex
 	busy                     bool
@@ -91,7 +96,7 @@ func newService(ctx context.Context) (*service, error) {
 		return nil, errors.New("configure separate trigger and write tokens")
 	}
 	origin.Path = "/v1/render/results"
-	nodes, err := positiveSetting("MAX_TARGETS_PER_RUN", batchLimit, batchLimit)
+	nodes, err := positiveSetting("MAX_TARGETS_PER_RUN", 10, batchLimit)
 	if err != nil {
 		return nil, err
 	}
@@ -99,9 +104,13 @@ func newService(ctx context.Context) (*service, error) {
 	if err != nil {
 		return nil, err
 	}
+	egressBytes, err := positiveSetting("PROBE_EGRESS_BYTES_PER_BATCH", defaultEgressBytes, defaultEgressBytes)
+	if err != nil {
+		return nil, err
+	}
 	return &service{
 		ctx: ctx, repo: repo, resultURL: origin.String(), triggerToken: trigger, writeToken: write,
-		concurrency: concurrency, maxNodes: nodes, lastSlot: -1,
+		concurrency: concurrency, maxNodes: nodes, egressBytes: uint64(egressBytes), lastSlot: -1,
 		client: &http.Client{Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		}},
@@ -231,7 +240,7 @@ func waitForWarp(ctx context.Context) bool {
 	return false
 }
 
-func (s *service) runSet(ctx context.Context, commit string, nodes []target) []result {
+func (s *service) runSet(ctx context.Context, commit string, nodes []target, canStart func() bool) []result {
 	results := make([]result, len(nodes))
 	jobs := make(chan int, len(nodes))
 	for i := range nodes {
@@ -242,7 +251,7 @@ func (s *service) runSet(ctx context.Context, commit string, nodes []target) []r
 	for range min(s.concurrency, len(nodes)) {
 		wg.Go(func() {
 			for i := range jobs {
-				if ctx.Err() != nil {
+				if ctx.Err() != nil || (canStart != nil && !canStart()) {
 					break
 				}
 				results[i] = s.probe(ctx, commit, nodes[i])
@@ -290,9 +299,25 @@ func guardFailures(rows []result, before, after map[string]bool) []result {
 func (s *service) run(job request) {
 	start := time.Now()
 	txStart, txOK := sentBytes()
+	if !txOK {
+		log.Printf("slot=%d egress_counter_unavailable", job.Slot)
+		return
+	}
+	var egressStopped atomic.Bool
+	canStart := func() bool {
+		if egressStopped.Load() {
+			return false
+		}
+		current, ok := sentBytes()
+		if !ok || current < txStart || current-txStart >= s.egressBytes {
+			egressStopped.Store(true)
+			return false
+		}
+		return true
+	}
 	defer func() {
-		if txEnd, ok := sentBytes(); ok && txOK && txEnd >= txStart {
-			log.Printf("slot=%d container_tx_bytes=%d", job.Slot, txEnd-txStart)
+		if txEnd, ok := sentBytes(); ok && txEnd >= txStart {
+			log.Printf("slot=%d container_tx_bytes=%d egress_budget_reached=%t", job.Slot, txEnd-txStart, egressStopped.Load())
 		}
 	}()
 	ctx, cancel := context.WithTimeout(s.ctx, batchBudget)
@@ -338,16 +363,19 @@ func (s *service) run(job request) {
 		return
 	}
 
-	before := successfulControls(s.runSet(ctx, job.Commit, work.Controls))
+	before := successfulControls(s.runSet(ctx, job.Commit, work.Controls, nil))
 	var observed []result
 	for chunk := range slices.Chunk(work.Targets, chunkLimit) {
+		if !canStart() {
+			break
+		}
 		// Reserve time to publish buffered progress and recheck the controls.
 		workContext, finish := context.WithDeadline(ctx, start.Add(batchBudget-35*time.Second))
 		if !waitForWarp(workContext) {
 			finish()
 			break
 		}
-		rows := s.runSet(workContext, job.Commit, chunk)
+		rows := s.runSet(workContext, job.Commit, chunk, canStart)
 		finish()
 		observed = append(observed, rows...)
 		progress := slices.Clone(rows)
@@ -361,8 +389,9 @@ func (s *service) run(job request) {
 		}
 	}
 	var confirmed []result
-	if ctx.Err() == nil && warpHealthy(ctx) {
-		after := successfulControls(s.runSet(ctx, job.Commit, work.Controls))
+	var after map[string]bool
+	if len(observed) > 0 && ctx.Err() == nil && warpHealthy(ctx) {
+		after = successfulControls(s.runSet(ctx, job.Commit, work.Controls, nil))
 		if ctx.Err() == nil {
 			confirmed = guardFailures(observed, before, after)
 		}
@@ -372,17 +401,19 @@ func (s *service) run(job request) {
 			break
 		}
 	}
-	attempted, verified := 0, 0
+	attempted, verified := map[string]int{}, map[string]int{}
 	for _, row := range observed {
 		if row.Attempted {
-			attempted++
+			attempted[row.Protocol]++
 		}
 		if row.Status == "verified" {
-			verified++
+			verified[row.Protocol]++
 		}
 	}
-	log.Printf("slot=%d planned=%d attempted=%d verified=%d eligible_failures=%d elapsed_ms=%d",
-		job.Slot, len(work.Targets), attempted, verified, len(confirmed), time.Since(start).Milliseconds())
+	log.Printf("slot=%d planned=%d attempted=%d verified=%d eligible_failures=%d elapsed_ms=%d tcp_attempted=%d udp_attempted=%d tcp_verified=%d udp_verified=%d tcp_control=%t udp_control=%t",
+		job.Slot, len(work.Targets), attempted["tcp"]+attempted["udp"], verified["tcp"]+verified["udp"],
+		len(confirmed), time.Since(start).Milliseconds(), attempted["tcp"], attempted["udp"], verified["tcp"], verified["udp"],
+		before["tcp"] && after["tcp"], before["udp"] && after["udp"])
 }
 
 // Container interface statistics include WARP traffic and HTTPS control traffic.
