@@ -39,13 +39,14 @@ def selectable(rows, now, limit=BATCH_SIZE):
     return [row for (group, _, _), row in ranked if group < 2][:limit]
 
 
+def task_target(row):
+    return {"id": row["id"], "ip": row["ip"], "protocol": row["probe_reason"],
+            "config_sha256": row["openvpn_config_sha256"], "config": row["config"]}
+
+
 def make_task(rows, fetched_at):
     now = parse_utc(fetched_at)
     eligible = [row for row in rows if row["probe_reason"] in PROTOCOLS]
-
-    def target(row):
-        return {"id": row["id"], "ip": row["ip"], "protocol": row["probe_reason"],
-                "config_sha256": row["openvpn_config_sha256"], "config": row["config"]}
 
     controls = []
     for protocol in sorted(PROTOCOLS):
@@ -54,15 +55,40 @@ def make_task(rows, fetched_at):
 
         def control_priority(row):
             success = current_probe(row).get("last_success_at")
-            return (not (success and now - parse_utc(success) <= WINDOW),
+            recent = parse_utc(success) if success else None
+            return (-(recent.timestamp() if recent and now - recent <= WINDOW else 0),
                     -parse_utc(row["last_seen_at"]).timestamp(), row["id"])
 
-        controls.extend(target(row) for row in sorted(candidates, key=control_priority)[:2])
+        addresses = set()
+        for row in sorted(candidates, key=control_priority):
+            if row["ip"] in addresses:
+                continue
+            addresses.add(row["ip"])
+            controls.append(task_target(row))
+            if len(addresses) == 2:
+                break
     # Source fetches start near :29/:59. Pick the cycle the snapshot is preparing.
     slot = int(now.timestamp() + 300) // SLOT_SECONDS
     return json_bytes({"schema_version": 1, "slot": slot, "source_fetched_at": fetched_at,
-                       "targets": [target(row) for row in selectable(eligible, now)],
+                         "targets": [task_target(row) for row in selectable(eligible, now)],
                        "controls": controls})
+
+
+def verify_task(task, rows, fetched_at, slot):
+    require(isinstance(task, dict) and task.get("schema_version") == 1 and task.get("source_fetched_at") == fetched_at and
+            slot == int(parse_utc(fetched_at).timestamp() + 300) // SLOT_SECONDS and task.get("slot") == slot,
+            "Invalid Render task identity")
+    by_id = {row["id"]: row for row in rows}
+    for key, limit in (("targets", BATCH_SIZE), ("controls", 4)):
+        group = task.get(key)
+        require(isinstance(group, list) and len(group) <= limit, "Invalid Render sample size")
+        seen = set()
+        for target in group:
+            require(isinstance(target, dict) and isinstance(target.get("id"), str), "Invalid Render target")
+            row = by_id.get(target["id"])
+            require(row and row["id"] not in seen and row["probe_reason"] in PROTOCOLS and target == task_target(row),
+                    "Render target differs from the verified catalog")
+            seen.add(row["id"])
 
 
 def check_result(result):

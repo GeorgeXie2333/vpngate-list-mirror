@@ -37,6 +37,7 @@ const (
 	// 1,488 half-hours in a 31-day month. Leave room for control checks,
 	// in-flight sessions, callbacks, idle traffic, and workspace usage.
 	defaultEgressBytes = 2_350_000
+	maxEgressBytes     = 2_850_000
 )
 
 func stamp(t time.Time) string { return t.UTC().Format(timeLayout) }
@@ -104,7 +105,7 @@ func newService(ctx context.Context) (*service, error) {
 	if err != nil {
 		return nil, err
 	}
-	egressBytes, err := positiveSetting("PROBE_EGRESS_BYTES_PER_BATCH", defaultEgressBytes, defaultEgressBytes)
+	egressBytes, err := positiveSetting("PROBE_EGRESS_BYTES_PER_BATCH", defaultEgressBytes, maxEgressBytes)
 	if err != nil {
 		return nil, err
 	}
@@ -275,6 +276,12 @@ func successfulControls(rows []result) map[string]bool {
 	return pass
 }
 
+func logControls(slot int64, phase string, rows []result) {
+	for _, row := range rows {
+		log.Printf("slot=%d control_phase=%s protocol=%s status=%s stage=%s", slot, phase, row.Protocol, row.Status, row.Stage)
+	}
+}
+
 func guardFailures(rows []result, before, after map[string]bool) []result {
 	count, failures := map[string]int{}, map[string]int{}
 	for _, row := range rows {
@@ -363,7 +370,9 @@ func (s *service) run(job request) {
 		return
 	}
 
-	before := successfulControls(s.runSet(ctx, job.Commit, work.Controls, nil))
+	controls := s.runSet(ctx, job.Commit, work.Controls, nil)
+	logControls(job.Slot, "before", controls)
+	before := successfulControls(controls)
 	var observed []result
 	for chunk := range slices.Chunk(work.Targets, chunkLimit) {
 		if !canStart() {
@@ -391,7 +400,9 @@ func (s *service) run(job request) {
 	var confirmed []result
 	var after map[string]bool
 	if len(observed) > 0 && ctx.Err() == nil && warpHealthy(ctx) {
-		after = successfulControls(s.runSet(ctx, job.Commit, work.Controls, nil))
+		controls = s.runSet(ctx, job.Commit, work.Controls, nil)
+		logControls(job.Slot, "after", controls)
+		after = successfulControls(controls)
 		if ctx.Err() == nil {
 			confirmed = guardFailures(observed, before, after)
 		}
