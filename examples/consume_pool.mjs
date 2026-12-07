@@ -119,22 +119,33 @@ export async function loadPoolConfig(pool, row, {repo = "GeorgeXie2333/vpngate-l
   return decoded;
 }
 
+export function vpnVerified(row, now = Date.now()) {
+  const probe = row.vpn_probe;
+  if (!probe || !["verified", "unknown"].includes(probe.status) || probe.config_sha256 !== row.openvpn_config_sha256 ||
+      typeof probe.last_success_at !== "string") return false;
+  const at = Date.parse(probe.last_success_at);
+  return Number.isFinite(at) && at >= now - 12 * 60 * 60 * 1000 && at <= now + 300000;
+}
+
 if (typeof process !== "undefined" && process.versions?.node && process.argv[1]) {
   const {fileURLToPath} = await import("node:url"), {resolve,dirname,basename} = await import("node:path");
   if (resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
     const {writeFile,rename,unlink,mkdir} = await import("node:fs/promises");
     let pending;
     try {
-      const [country="JP",output="selected.ovpn"] = process.argv.slice(2);
+      const args = process.argv.slice(2);
+      const requireVPN = args.includes("--vpn-verified");
+      const [country="JP",output="selected.ovpn"] = args.filter(arg => arg !== "--vpn-verified");
       const repo = process.env.VPNGATE_REPO || "GeorgeXie2333/vpngate-list-mirror";
       const pool = await loadPool({repo});
-      const node = pool.servers.filter(n => n.country_code === country.toUpperCase()).sort((a,b) => b.last_seen_at.localeCompare(a.last_seen_at))[0];
-      check(node,"No matching country");
+      const node = pool.servers.filter(n => n.country_code === country.toUpperCase() && (!requireVPN || vpnVerified(n)))
+        .sort((a,b) => b.last_seen_at.localeCompare(a.last_seen_at))[0];
+      check(node, requireVPN ? "No recently verified VPN node in this country" : "No matching country");
       const config = await loadPoolConfig(pool,node,{repo}), target = resolve(output);
       await mkdir(dirname(target),{recursive:true});
       pending = resolve(dirname(target),`.${basename(target)}.${crypto.randomUUID()}.pending`);
       await writeFile(pending,config,{flag:"wx"}); await rename(pending,target); pending = null;
-      console.log(`Saved ${output}; node last seen ${node.last_seen_at}; TCP ${node.tcp_probe.status}; no VPN started`);
+      console.log(`Saved ${output}; node last seen ${node.last_seen_at}; VPN ${node.vpn_probe?.status ?? "unverified"}`);
     } catch (error) { console.error(error.message); process.exitCode = 1; }
     finally { if (pending) await unlink(pending).catch(() => {}); }
   }

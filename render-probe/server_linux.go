@@ -37,6 +37,7 @@ const (
 	// 1,488 half-hours in a 31-day month. Leave room for control checks,
 	// in-flight sessions, callbacks, idle traffic, and workspace usage.
 	defaultEgressBytes = 2_350_000
+	maxEgressBytes     = 2_850_000
 )
 
 func stamp(t time.Time) string { return t.UTC().Format(timeLayout) }
@@ -104,7 +105,7 @@ func newService(ctx context.Context) (*service, error) {
 	if err != nil {
 		return nil, err
 	}
-	egressBytes, err := positiveSetting("PROBE_EGRESS_BYTES_PER_BATCH", defaultEgressBytes, defaultEgressBytes)
+	egressBytes, err := positiveSetting("PROBE_EGRESS_BYTES_PER_BATCH", defaultEgressBytes, maxEgressBytes)
 	if err != nil {
 		return nil, err
 	}
