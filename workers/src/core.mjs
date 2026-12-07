@@ -280,6 +280,10 @@ export async function runBatch(work, connect, {now = Date.now, attempt = connect
 }
 
 export async function scheduled(controller, env, connect, dependencies = {}) {
+  if (env.RENDER_PROBE_URL) {
+    if (parseWorkerId(env.WORKER_ID) !== 0) return {status: "disabled"};
+    return dispatchRender(controller, env, dependencies);
+  }
   const work = await loadWork(env, controller.scheduledTime, dependencies);
   const batch = await runBatch(work, connect, {...dependencies, maxTargets: Number(env.MAX_TARGETS_PER_RUN ?? 40)});
   if (!batch) return {status: "no_due_targets", bucket: work.bucket, task_slot: work.task_slot};
@@ -302,15 +306,85 @@ async function authorized(request, secret) {
   return difference === 0;
 }
 
+export async function dispatchRender(controller, env, {read = readBytes, fetcher = fetch, now = Date.now} = {}) {
+  const millis = controller.scheduledTime;
+  const repo = env.REPOSITORY, origin = new URL(env.RENDER_PROBE_URL);
+  assert(/^[\w.-]+\/[\w.-]+$/.test(repo) && origin.protocol === "https:" &&
+    origin.href === `${origin.origin}/` && typeof env.RENDER_TRIGGER_TOKEN === "string" &&
+    env.RENDER_TRIGGER_TOKEN.length >= 32, "Invalid Render dispatch configuration");
+  assert(Math.abs(now() - millis) < 900000, "Stale Render schedule");
+  const index = parse(await read(`https://raw.githubusercontent.com/${repo}/main/pool/latest.json`, 65536));
+  assert(index.kind === "vpngate-pool" && SHA.test(index.data_commit), "Invalid pool index");
+  if (now() - stamp(index.source_fetched_at) > 3600000) return {status: "stale_pool"};
+  const path = "pool/probe-plan.json";
+  const plan = await checkedFile(repo, index.data_commit, path, index.files[path], read);
+  const task = plan.render_task;
+  if (!task) return {status: "no_render_task"};
+  assert(task.path === "pool/render-task.json" && HEX.test(task.sha256) &&
+    Number.isSafeInteger(task.bytes) && task.bytes > 0 && task.bytes <= 262144, "Invalid Render task descriptor");
+  const body = JSON.stringify({commit: index.data_commit, slot: Math.floor(millis / 1800000), task});
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const response = await fetcher(new URL("/v1/run", origin), {method: "POST", body, redirect: "manual",
+        headers: {"Authorization": `Bearer ${env.RENDER_TRIGGER_TOKEN}`, "Content-Type": "application/json"},
+        signal: AbortSignal.timeout(120000)});
+      await response.body?.cancel();
+      if (response.status === 202) return {status: "render_accepted", slot: Math.floor(millis / 1800000)};
+      if (response.status < 500) return {status: "render_declined", http_status: response.status};
+    } catch {
+      // A cold start or a lost response can be retried with the same slot.
+    }
+  }
+  throw new Error("Render dispatch unavailable");
+}
+
 export async function serve(request, env, now = Date.now) {
   const response = (value, status = 200) => Response.json(value, {status, headers: {"Cache-Control": "no-store"}});
   let worker;
   try { worker = parseWorkerId(env.WORKER_ID); }
   catch { return response({error: "invalid_worker_id"}, 500); }
   if (worker !== 0) return response({error: "not_found"}, 404);
+  const url = new URL(request.url);
+  if (url.pathname === "/v1/render/results" && request.method === "POST") {
+    if (!await authorized(request, env.RENDER_WRITE_TOKEN)) return response({error: "unauthorized"}, 401);
+    // Render sets Content-Length. Bound the streaming body in case the header is incorrect.
+    const limit = 32768;
+    if (!(Number(request.headers.get("Content-Length")) > 0) ||
+        Number(request.headers.get("Content-Length")) > limit) return response({error: "invalid_length"}, 413);
+    let value, body;
+    try {
+      const reader = request.body.getReader(), bytes = new Uint8Array(limit);
+      let offset = 0;
+      for (;;) {
+        const {done, value: chunk} = await reader.read();
+        if (done) break;
+        if (offset + chunk.length > limit) {
+          await reader.cancel();
+          return response({error: "invalid_length"}, 413);
+        }
+        bytes.set(chunk, offset);
+        offset += chunk.length;
+      }
+      body = new TextDecoder("utf-8", {fatal: true}).decode(bytes.subarray(0, offset));
+      value = JSON.parse(body);
+      if (value.schema_version !== 3 || typeof value.batch_id !== "string" || !UUID.test(value.batch_id) ||
+          value.round !== roundOf(stamp(value.finished_at)) ||
+          ![roundOf(now()), roundOf(now()) - 1].includes(value.round) ||
+          !Array.isArray(value.results) || value.results.length < 1 || value.results.length > 50)
+        return response({error: "invalid_batch"}, 400);
+    } catch {
+      return response({error: "invalid_batch"}, 400);
+    }
+    const key = `results/${value.round}/${value.batch_id}`;
+    // Retry the same immutable fragment on a lost acknowledgement.
+    const current = await env.RESULTS.get(key);
+    if (current === body) return response({stored: true});
+    if (current !== null) return response({error: "conflicting_batch"}, 409);
+    await env.RESULTS.put(key, body, {expirationTtl: 259200});
+    return response({stored: true}, 201);
+  }
   if (!await authorized(request, env.PROBE_READ_TOKEN)) return response({error: "unauthorized"}, 401);
   if (request.method !== "GET") return response({error: "method_not_allowed"}, 405);
-  const url = new URL(request.url);
   if (url.pathname === "/v1/batches") {
     const value = url.searchParams.get("round"), cursor = url.searchParams.get("cursor") || undefined;
     if (!/^\d{1,10}$/.test(value ?? "") || ![roundOf(now()), roundOf(now()) - 1].includes(Number(value)) || (cursor?.length ?? 0) > 2048)

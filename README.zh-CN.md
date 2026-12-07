@@ -60,6 +60,9 @@ TCP 常规检查目标为四小时，未知结果满一小时后可使用剩余�
 仍每五分钟执行，每次最多写一个 KV 批次（正常调度每天最多 576 次）。
 见[任务分配与诊断字段](docs/pool.zh-CN.md#探测与合并)。
 
+也可以用 [Render VPN 探测](docs/render-probe.zh-CN.md)取代 TCP 握手检查。启用后，TCP 和 UDP
+都会建立 OpenVPN 隧道并检查隧道内 HTTPS，消费者可用 `--vpn-verified` 筛选近期验证成功的节点。
+
 ```text
 https://cdn.jsdelivr.net/gh/GeorgeXie2333/vpngate-list-mirror@latest/pool/servers.json
 https://cdn.jsdelivr.net/gh/GeorgeXie2333/vpngate-list-mirror@latest/pool/countries.json
