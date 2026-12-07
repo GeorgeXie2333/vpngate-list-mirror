@@ -133,3 +133,5 @@ Suggested warnings: source older than 3 hours, very stale after 24 hours, TCP
 observation older than 12 hours. Python `--tcp-reachable` additionally selects
 only reachable observations no older than 12 hours. A disappeared pool record
 may have expired or hit a capacity limit; do not label it proven offline.
+
+The Node.js CLI also accepts `--vpn-verified` after its country and output arguments.

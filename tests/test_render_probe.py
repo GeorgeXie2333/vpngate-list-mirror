@@ -1,10 +1,11 @@
 import unittest
 import uuid
 from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
 
-from mirror.render_probe import BATCH_SIZE, coverage, merge, selectable, verify_state
+from mirror.render_probe import BATCH_SIZE, coverage, make_task, merge, selectable, verify_state
 from mirror.pool import build_pool, utc_round, verify_pool
-from mirror.snapshot import parse_json
+from mirror.snapshot import json_bytes, parse_json
 from test_pool import source, RUN_URL
 
 
@@ -47,6 +48,28 @@ class RenderProbeTests(unittest.TestCase):
         index = updated.index("a" * 40, timestamp(next_time), timestamp(next_time), RUN_URL)
         self.assertEqual(updated.report["vpn_coverage"]["verified"], 1)
         verify_pool(index, updated.files)
+
+    def test_published_task_remains_verifiable_after_planner_priority_changes(self):
+        at = timestamp(NOW)
+        published = build_pool(source(), at)
+        index = published.index("a" * 40, at, at, RUN_URL)
+
+        def change_order(rows, fetched_at):
+            task = parse_json(make_task(rows, fetched_at))
+            task["targets"].reverse()
+            return json_bytes(task)
+
+        with patch("mirror.render_probe.make_task", change_order):
+            verify_pool(index, published.files)
+
+    def test_control_selection_prioritizes_recent_successes_and_unique_addresses(self):
+        candidates = [node(i) for i in range(4)]
+        for i, row in enumerate(candidates):
+            row.update(ip="8.8.8.8" if i in (1, 2) else f"1.1.1.{i + 1}", config={})
+            row["vpn_probe"] = {"config_sha256": HASH, "status": "verified",
+                                "last_success_at": timestamp(NOW - timedelta(minutes=[90, 20, 5, 30][i]))}
+        task = parse_json(make_task(candidates, timestamp(NOW)))
+        self.assertEqual([row["id"] for row in task["controls"]], [candidates[2]["id"], candidates[3]["id"]])
 
     def test_rolling_window_covers_5000_after_a_missed_batch(self):
         nodes = {r["id"]: r for r in (node(i, ("tcp", "udp")[i % 2]) for i in range(5000))}

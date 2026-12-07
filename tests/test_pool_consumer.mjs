@@ -2,12 +2,24 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {digest} from "../examples/consume.mjs";
-import {loadPool,loadPoolConfig,verifyPoolCatalog,validatePoolIndex} from "../examples/consume_pool.mjs";
+import {loadPool,loadPoolConfig,verifyPoolCatalog,validatePoolIndex,vpnVerified} from "../examples/consume_pool.mjs";
 
 const golden=JSON.parse(await readFile(new URL("./fixtures/pool.json",import.meta.url),"utf8"));
 const fresh=()=>({index:structuredClone(golden.index),
   files:Object.fromEntries(Object.entries(golden.files).map(([p,b])=>[p,new Uint8Array(Buffer.from(b,"base64"))]))});
 const json=v=>new TextEncoder().encode(JSON.stringify(v));
+
+test("VPN filtering requires a recent success on the current configuration", () => {
+  const now = Date.parse("2026-12-07T12:00:00.000Z");
+  const hash = "a".repeat(64);
+  const row = {openvpn_config_sha256: hash,
+    vpn_probe: {status: "verified", config_sha256: hash, last_success_at: "2026-12-07T00:00:00.000Z"}};
+  assert.equal(vpnVerified(row, now), true);
+  assert.equal(vpnVerified(row, now + 1), false);
+  assert.equal(vpnVerified({...row, openvpn_config_sha256: "b".repeat(64)}, now), false);
+  assert.equal(vpnVerified({...row, vpn_probe: {...row.vpn_probe, status: "failed"}}, now), false);
+  assert.equal(vpnVerified({openvpn_config_sha256: hash}, now), false);
+});
 const reader=(input,calls=[],badCDN=false)=>async url=>{
   calls.push(url);
   if(url.endsWith("latest.json"))return json(input.index);

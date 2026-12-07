@@ -338,12 +338,18 @@ def verify_pool(index, files):
     for key, value in state["processed_batches"].items():
         require(BATCH.fullmatch(key) is not None, "Invalid processed batch ID")
         integer(value, 0, 10**9, "Processed round")
-    from .render_probe import TASK
+    from .render_probe import TASK, verify_task
     plan = parse_json(files["pool/probe-plan.json"])
     require(plan.get("source_fetched_at") == index["source_fetched_at"], "Mixed probe plan")
     expected = assemble({r["id"]: r for r in rows}, files, state["processed_batches"], index["source_fetched_at"])
     if plan.get("schema_version") == 2:
-        require(expected.files == files, "Pool derived files mismatch")
+        require(expected.files.keys() == files.keys() and all(
+            files[path] == body for path, body in expected.files.items() if path not in {TASK, "pool/probe-plan.json"}
+        ), "Pool derived files mismatch")
+        reference = plan.get("render_task", {})
+        require(isinstance(reference, dict) and reference.get("path") == TASK, "Wrong Render task path")
+        check_bytes(files.get(TASK), reference)
+        verify_task(parse_json(files[TASK]), rows, index["source_fetched_at"], plan.get("slot"))
     else:
         # Load the previous catalog during migration. Its retired scheduler files
         # are never used by the Render planner and leave the next publication.
