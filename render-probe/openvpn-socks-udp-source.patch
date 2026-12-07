@@ -1,0 +1,87 @@
+--- a/src/openvpn/socket.c
++++ b/src/openvpn/socket.c
+@@ -1595,7 +1595,7 @@
+         return;
+     }
+ 
+-    establish_socks_proxy_udpassoc(sock->socks_proxy, sock->ctrl_sd, &sock->socks_relay.dest,
++    establish_socks_proxy_udpassoc(sock->socks_proxy, sock->ctrl_sd, sock->sd, &sock->socks_relay.dest,
+                                    sock->server_poll_timeout, sig_info);
+ 
+     if (sig_info->signal_received)
+--- a/src/openvpn/socks.h
++++ b/src/openvpn/socks.h
+@@ -58,6 +58,7 @@
+ 
+ void establish_socks_proxy_udpassoc(struct socks_proxy_info *p,
+                                     socket_descriptor_t ctrl_sd, /* already open to proxy */
++                                    socket_descriptor_t udp_sd,
+                                     struct openvpn_sockaddr *relay_addr,
+                                     struct event_timeout *server_poll_timeout,
+                                     struct signal_info *sig_info);
+--- a/src/openvpn/socks.c
++++ b/src/openvpn/socks.c
+@@ -395,6 +395,7 @@
+ void
+ establish_socks_proxy_udpassoc(struct socks_proxy_info *p,
+                                socket_descriptor_t ctrl_sd, /* already open to proxy */
++                               socket_descriptor_t udp_sd,
+                                struct openvpn_sockaddr *relay_addr,
+                                struct event_timeout *server_poll_timeout,
+                                struct signal_info *sig_info)
+@@ -404,17 +405,46 @@
+         goto error;
+     }
+ 
+-    {
+-        /* send Socks UDP ASSOCIATE message */
+-        /* VER = 5, CMD = 3 (UDP ASSOCIATE), RSV = 0, ATYP = 1 (IP V4),
+-         * BND.ADDR = 0, BND.PORT = 0 */
+-        const ssize_t size =
+-            send(ctrl_sd, "\x05\x03\x00\x01\x00\x00\x00\x00\x00\x00", 10, MSG_NOSIGNAL);
+-        if (size != 10)
+-        {
+-            msg(D_LINK_ERRORS | M_ERRNO, "%s: TCP port write failed on send()", __func__);
++    struct sockaddr_in source;
++    socklen_t source_len = sizeof(source);
++    if (getsockname(udp_sd, (struct sockaddr *)&source, &source_len) != 0
++        || source.sin_family != AF_INET)
++    {
++        msg(D_LINK_ERRORS, "%s: SOCKS UDP source socket must use IPv4", __func__);
++        goto error;
++    }
++    if (source.sin_addr.s_addr == htonl(INADDR_ANY))
++    {
++        struct sockaddr_in control_source;
++        socklen_t control_len = sizeof(control_source);
++        if (getsockname(ctrl_sd, (struct sockaddr *)&control_source, &control_len) != 0
++            || control_source.sin_family != AF_INET
++            || control_source.sin_addr.s_addr == htonl(INADDR_ANY))
++        {
++            msg(D_LINK_ERRORS, "%s: Cannot determine the SOCKS IPv4 source address", __func__);
+             goto error;
+         }
++        source.sin_addr = control_source.sin_addr;
++    }
++    if (source.sin_port == 0)
++    {
++        /* Reserve the actual outbound UDP port even when --nobind is set. */
++        if (bind(udp_sd, (struct sockaddr *)&source, sizeof(source)) != 0
++            || getsockname(udp_sd, (struct sockaddr *)&source, &source_len) != 0
++            || source.sin_port == 0)
++        {
++            msg(D_LINK_ERRORS | M_ERRNO, "%s: Cannot bind the SOCKS UDP source", __func__);
++            goto error;
++        }
++    }
++    /* SOCKS5 UDP ASSOCIATE identifies the client endpoint that sends datagrams. */
++    uint8_t request[10] = { 5, 3, 0, 1 };
++    memcpy(request + 4, &source.sin_addr.s_addr, 4);
++    memcpy(request + 8, &source.sin_port, 2);
++    if (!proxy_send(ctrl_sd, request, sizeof(request)))
++    {
++        msg(D_LINK_ERRORS | M_ERRNO, "%s: Cannot send SOCKS UDP ASSOCIATE", __func__);
++        goto error;
+     }
+ 
+     /* receive reply from Socks proxy */

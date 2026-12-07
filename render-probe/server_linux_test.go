@@ -6,11 +6,14 @@ import (
 	"crypto/rand"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"encoding/binary"
 	"encoding/pem"
+	"fmt"
 	"io"
 	"math/big"
 	"net"
 	"os/exec"
+	"sync"
 	"testing"
 	"time"
 )
@@ -60,44 +63,128 @@ func TestOpenVPNUsesSOCKSForBothTransports(t *testing.T) {
 	ca := string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}))
 	clientKey := string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: rawKey}))
 	profile := "<ca>\n" + ca + "</ca>\n<cert>\n" + ca + "</cert>\n<key>\n" + clientKey + "</key>\n"
-	for protocol, command := range map[string]byte{"tcp": 1, "udp": 3} {
-		t.Run(protocol, func(t *testing.T) {
-			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-			defer cancel()
-			socksCommand := make(chan byte, 1)
-			listener.SetDeadline(time.Now().Add(3 * time.Second))
-			go func() {
-				conn, err := listener.Accept()
-				if err != nil {
-					socksCommand <- 0
-					return
-				}
-				defer conn.Close()
-				conn.SetDeadline(time.Now().Add(2 * time.Second))
-				var greeting [2]byte
-				if _, err := io.ReadFull(conn, greeting[:]); err != nil || greeting[0] != 5 {
-					socksCommand <- 0
-					return
-				}
-				if _, err := io.CopyN(io.Discard, conn, int64(greeting[1])); err != nil {
-					socksCommand <- 0
-					return
-				}
-				if _, err := conn.Write([]byte{5, 0}); err != nil {
-					socksCommand <- 0
-					return
-				}
-				var header [4]byte
-				if _, err := io.ReadFull(conn, header[:]); err != nil || header[0] != 5 {
-					socksCommand <- 0
-					return
-				}
-				socksCommand <- header[1]
-			}()
+	t.Run("tcp", func(t *testing.T) {
+		checkOpenVPNSOCKS(t, listener, "tcp", profile, 1, func() error {
+			conn, err := listener.Accept()
+			if err != nil {
+				return err
+			}
+			defer conn.Close()
+			header, err := readSOCKSHeader(conn)
+			if err != nil {
+				return err
+			}
+			if header[1] != 1 {
+				return fmt.Errorf("SOCKS command = %d, want CONNECT", header[1])
+			}
+			return nil
+		})
+	})
+	t.Run("udp_parallel", func(t *testing.T) {
+		const sessions = 8
+		checkOpenVPNSOCKS(t, listener, "udp", profile, sessions, func() error {
+			return checkUDPAssociations(listener, sessions)
+		})
+	})
+}
+
+func checkOpenVPNSOCKS(t *testing.T, listener *net.TCPListener, protocol, profile string, count int, check func() error) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	listener.SetDeadline(deadline)
+	ctx, cancel := context.WithDeadline(context.Background(), deadline)
+	defer cancel()
+	var sessions sync.WaitGroup
+	for range count {
+		sessions.Go(func() {
 			outcome := runSession(ctx, protocol, "remote 8.8.8.8 1194", profile, func(line string) { t.Log(line) })
-			if got := <-socksCommand; got != command || outcome.status == "verified" {
-				t.Fatalf("SOCKS command = %d, want %d; probe result: %s/%s", got, command, outcome.status, outcome.stage)
+			if outcome.status == "verified" {
+				t.Error("mock SOCKS relay cannot verify a VPN tunnel")
 			}
 		})
 	}
+	err := check()
+	cancel()
+	sessions.Wait()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func readSOCKSHeader(conn net.Conn) ([4]byte, error) {
+	var header [4]byte
+	conn.SetDeadline(time.Now().Add(5 * time.Second))
+	var greeting [3]byte
+	if _, err := io.ReadFull(conn, greeting[:]); err != nil {
+		return header, err
+	}
+	if greeting != [3]byte{5, 1, 0} {
+		return header, fmt.Errorf("unexpected SOCKS greeting: %x", greeting)
+	}
+	if _, err := conn.Write([]byte{5, 0}); err != nil {
+		return header, err
+	}
+	if _, err := io.ReadFull(conn, header[:]); err != nil {
+		return header, err
+	}
+	if header[0] != 5 || header[2] != 0 {
+		return header, fmt.Errorf("unexpected SOCKS request: %x", header)
+	}
+	return header, nil
+}
+
+func checkUDPAssociations(listener *net.TCPListener, sessions int) error {
+	relay, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
+	if err != nil {
+		return err
+	}
+	defer relay.Close()
+	reply := [10]byte{5, 0, 0, 1, 127, 0, 0, 1}
+	binary.BigEndian.PutUint16(reply[8:], uint16(relay.LocalAddr().(*net.UDPAddr).Port))
+	ports := make(map[int]bool, sessions)
+	for range sessions {
+		conn, err := listener.Accept()
+		if err != nil {
+			return err
+		}
+		defer conn.Close()
+		header, err := readSOCKSHeader(conn)
+		if err != nil {
+			return err
+		}
+		if header[1] != 3 || header[3] != 1 {
+			return fmt.Errorf("expected IPv4 UDP ASSOCIATE, got %x", header)
+		}
+		var source [6]byte
+		if _, err := io.ReadFull(conn, source[:]); err != nil {
+			return err
+		}
+		port := int(binary.BigEndian.Uint16(source[4:]))
+		if [4]byte(source[:4]) != [4]byte{127, 0, 0, 1} || port == 0 {
+			return fmt.Errorf("UDP ASSOCIATE must announce the bound loopback port, got %x", source)
+		}
+		if ports[port] {
+			return fmt.Errorf("two UDP sessions advertised the same port %d", port)
+		}
+		ports[port] = true
+		if _, err := conn.Write(reply[:]); err != nil {
+			return err
+		}
+	}
+
+	relay.SetReadDeadline(time.Now().Add(5 * time.Second))
+	var packet [2048]byte
+	received := make(map[int]bool, sessions)
+	for len(received) < sessions {
+		n, source, err := relay.ReadFromUDP(packet[:])
+		if err != nil {
+			return err
+		}
+		want := [10]byte{0, 0, 0, 1, 8, 8, 8, 8, 0x04, 0xaa}
+		if n <= 10 || [10]byte(packet[:10]) != want || !source.IP.IsLoopback() || !ports[source.Port] {
+			return fmt.Errorf("unexpected SOCKS datagram from %s (%d bytes)", source, n)
+		}
+		received[source.Port] = true
+	}
+	return nil
 }
