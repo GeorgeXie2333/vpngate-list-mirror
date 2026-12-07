@@ -1,7 +1,6 @@
 // Dispatch immutable Render jobs and exchange result fragments through KV.
 const HEX = /^[0-9a-f]{64}$/;
 const SHA = /^[0-9a-f]{40}$/;
-const NODE = /^v1:[0-9a-f]{64}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 export const assert = (ok, message) => { if (!ok) throw new Error(message); };
 export const roundOf = ms => Math.floor(ms / 21600000);
