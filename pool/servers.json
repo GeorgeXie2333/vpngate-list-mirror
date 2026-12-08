@@ -1,7 +1,7 @@
 {
   "kind": "vpngate-pool",
   "schema_version": 1,
-  "server_count": 4924,
+  "server_count": 4939,
   "servers": [
     {
       "config": {
@@ -1584,7 +1584,7 @@
       "openvpn_config_bytes": 10005,
       "openvpn_config_sha256": "760d50096db4b345fe4a6af8ada10c99e781934e9f9bdb2fa748cbb9052111c1",
       "ping_ms": 54,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -6527,7 +6527,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "236f51b1053ec7a8513840d293d29daaffebede2c1f5a6f2d3b569541855d949",
       "ping_ms": 1,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -6987,6 +6987,46 @@
         "protocol": "tcp",
         "stage": "openvpn",
         "status": "failed"
+      }
+    },
+    {
+      "config": {
+        "bytes": 13562,
+        "path": "pool/configs/1250e23efd6d1660b88340bbcd022bdce5649e36779219fa72a1a9e39ea8a352.json",
+        "sha256": "7a65c6823be793fa601d18956882b99843ea7c529d2d806fbdaff429f438b6b4"
+      },
+      "country_code": "JP",
+      "country_name": "Japan",
+      "first_seen_at": "2026-12-08T06:29:51.594Z",
+      "hostname": "vpn673257247",
+      "id": "v1:052a1e113fabda0d16bb26e6920fa32854f486af8c23f4857aaefff4a8b0206c",
+      "ip": "164.70.179.124",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
+      "num_vpn_sessions": 76,
+      "openvpn_config_bytes": 10007,
+      "openvpn_config_sha256": "1250e23efd6d1660b88340bbcd022bdce5649e36779219fa72a1a9e39ea8a352",
+      "ping_ms": 1,
+      "present_in_latest_source": true,
+      "probe_reason": "tcp",
+      "probe_targets": [
+        {
+          "ip": "164.70.179.124",
+          "port": 1433
+        }
+      ],
+      "score": 676983,
+      "speed_bps": 815957515,
+      "tcp_probe": {
+        "checked_at": null,
+        "connect_ms": null,
+        "connected_endpoint": null,
+        "consecutive_failures": 0,
+        "last_failure_round": null,
+        "last_success_at": null,
+        "probe_source": "cloudflare_workers",
+        "round": null,
+        "status": "unknown",
+        "worker_id": null
       }
     },
     {
@@ -13339,7 +13379,7 @@
       "hostname": "vpn463711899",
       "id": "v1:099dc5061d969711d413de994ced5a1f63ab9bc24fede0bdcfdf410e18bc247d",
       "ip": "223.132.252.176",
-      "last_seen_at": "2026-12-07T07:29:30.471Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:35.394Z",
@@ -13358,11 +13398,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 28,
+      "num_vpn_sessions": 45,
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "23b8ded7891782a352099205ec18bd165bce91a9cffeda6ce8a936bc1c511b79",
       "ping_ms": 2,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -13370,8 +13410,8 @@
           "port": 1551
         }
       ],
-      "score": 641090,
-      "speed_bps": 194478288,
+      "score": 651369,
+      "speed_bps": 190755062,
       "tcp_probe": {
         "checked_at": "2026-12-07T05:59:34.195Z",
         "connect_ms": 230,
@@ -13394,8 +13434,8 @@
         "checked_at": "2026-12-07T23:17:35.703Z",
         "config_sha256": "23b8ded7891782a352099205ec18bd165bce91a9cffeda6ce8a936bc1c511b79",
         "connect_ms": null,
-        "consecutive_failures": 1,
-        "failure_round": 41589,
+        "consecutive_failures": 0,
+        "failure_round": null,
         "https_ms": null,
         "last_success_at": "2026-12-07T11:47:12.493Z",
         "probe_source": "render_warp",
@@ -16383,7 +16423,7 @@
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "f3a06420a2f3954b416e6930b90f9a295524013819652ee68c13f59e5594630a",
       "ping_ms": 31,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -17079,7 +17119,7 @@
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "ec88566f28c2f16fb2ff252cf5d922663cbfcf081577bfc41cfa20cebaa96b77",
       "ping_ms": 2,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -19137,7 +19177,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "6af07e56541fa0a6bf4ec497e7f579ffce889d655fe4b143d1f42a0861207b93",
       "ping_ms": 9,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "udp",
       "probe_targets": [],
       "score": 608454,
@@ -21990,6 +22030,46 @@
     {
       "config": {
         "bytes": 13562,
+        "path": "pool/configs/de319d2b0ea4196218790ebe5b8e58805e79a4302bb1af61b2bffe70a6e9ebc1.json",
+        "sha256": "26ae7936880db1287e92c64cc1c03136db9e453d0c21087871273c153492e47e"
+      },
+      "country_code": "JP",
+      "country_name": "Japan",
+      "first_seen_at": "2026-12-08T06:29:51.594Z",
+      "hostname": "vpn463355157",
+      "id": "v1:0ef671b97af0349f6dcbcca85db088b8ae295069ec2cf1b7e9ac9eb83d5c4a2b",
+      "ip": "147.192.159.237",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
+      "num_vpn_sessions": 13,
+      "openvpn_config_bytes": 10008,
+      "openvpn_config_sha256": "de319d2b0ea4196218790ebe5b8e58805e79a4302bb1af61b2bffe70a6e9ebc1",
+      "ping_ms": 3,
+      "present_in_latest_source": true,
+      "probe_reason": "tcp",
+      "probe_targets": [
+        {
+          "ip": "147.192.159.237",
+          "port": 1496
+        }
+      ],
+      "score": 654572,
+      "speed_bps": 175866408,
+      "tcp_probe": {
+        "checked_at": null,
+        "connect_ms": null,
+        "connected_endpoint": null,
+        "consecutive_failures": 0,
+        "last_failure_round": null,
+        "last_success_at": null,
+        "probe_source": "cloudflare_workers",
+        "round": null,
+        "status": "unknown",
+        "worker_id": null
+      }
+    },
+    {
+      "config": {
+        "bytes": 13562,
         "path": "pool/configs/9ad3cc4188a8bc5b9c43cfdba21936b12a0773360da93daf3daef1c09948c4b4.json",
         "sha256": "56b84ff6bebff322027a268c42ea889abf476653c84acd7ed07cf94eb8034d62"
       },
@@ -24683,7 +24763,7 @@
       "hostname": "vpn727893093",
       "id": "v1:11172bd0fa42b1aff131f3c0f57a1559d16a9153568b6997a772c84b723d8edb",
       "ip": "121.149.141.149",
-      "last_seen_at": "2026-12-07T12:59:50.981Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:28.782Z",
@@ -24702,11 +24782,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 82,
+      "num_vpn_sessions": 94,
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "488941edc3d9349f904fa8336906a8e50ab44b72206044249bd97fab07b522d8",
-      "ping_ms": 32,
-      "present_in_latest_source": false,
+      "ping_ms": 39,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -24714,8 +24794,8 @@
           "port": 1292
         }
       ],
-      "score": 1420193,
-      "speed_bps": 79378452,
+      "score": 1399423,
+      "speed_bps": 97283752,
       "tcp_probe": {
         "checked_at": "2026-12-07T06:37:30.050Z",
         "connect_ms": 272,
@@ -25281,7 +25361,7 @@
       "hostname": "vpn573284463",
       "id": "v1:118a9e34482ef5080ac8a1cff0163f623d58216e32eb9ff34480aa46cd3ec27d",
       "ip": "121.185.20.66",
-      "last_seen_at": "2026-12-08T06:27:55.287Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:34.966Z",
@@ -25312,7 +25392,7 @@
           "port": 1330
         }
       ],
-      "score": 561111,
+      "score": 563288,
       "speed_bps": 378928044,
       "tcp_probe": {
         "checked_at": "2026-12-07T07:12:30.649Z",
@@ -25506,12 +25586,12 @@
       "hostname": "vpn638925359",
       "id": "v1:11b234512a05d9184cd83b23d643ab7dc1547f4ec5f9249d4bac44facab8f1a1",
       "ip": "118.105.5.203",
-      "last_seen_at": "2026-12-08T04:59:44.834Z",
-      "num_vpn_sessions": 0,
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
+      "num_vpn_sessions": 12,
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "6efea5925228150c350f7d057f5855149d8c74c81035e5a4b9950009d96d6d0e",
       "ping_ms": 15,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -25519,7 +25599,7 @@
           "port": 1465
         }
       ],
-      "score": 643855,
+      "score": 649093,
       "speed_bps": 128799253,
       "tcp_probe": {
         "checked_at": null,
@@ -26335,7 +26415,7 @@
       "hostname": "2i6",
       "id": "v1:1236b59397946b3afbd877b77318116f05df9f4e54271d7fd3e04fc39c9af9b3",
       "ip": "103.152.178.63",
-      "last_seen_at": "2026-12-08T06:27:55.287Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:22.017Z",
@@ -26366,7 +26446,7 @@
           "port": 443
         }
       ],
-      "score": 1160320,
+      "score": 1166175,
       "speed_bps": 21806945,
       "tcp_probe": {
         "checked_at": "2026-12-07T07:29:28.199Z",
@@ -27167,7 +27247,7 @@
       "hostname": "public-vpn-201",
       "id": "v1:12e54cf45daf32cf3447bdd8ab660e78848f697958516c6d278901202134241b",
       "ip": "219.100.37.212",
-      "last_seen_at": "2026-12-08T03:59:49.211Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:36.181Z",
@@ -27186,11 +27266,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 89,
+      "num_vpn_sessions": 95,
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "a9357d9bc55cb47fcbf0d03a00ea716648bcb497abd809536bfefc8230aa01e0",
       "ping_ms": 19,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -27198,7 +27278,7 @@
           "port": 443
         }
       ],
-      "score": 2713543,
+      "score": 1968854,
       "speed_bps": 317101976,
       "tcp_probe": {
         "checked_at": "2026-12-07T08:22:28.604Z",
@@ -27491,7 +27571,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "1042f1171389eb667949cab4cd7bd2777eef8b9034b3e7c8ece245760e30e22a",
       "ping_ms": 58,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -30290,6 +30370,46 @@
     },
     {
       "config": {
+        "bytes": 13558,
+        "path": "pool/configs/d0960582e873336c9e6dfff8a5cf895df974ba22289c6903b9518bde049ec704.json",
+        "sha256": "16977ed7a9eba996dff7186dfa6c3aa47cac534804d96323b54823a1c5f31b84"
+      },
+      "country_code": "VN",
+      "country_name": "Viet Nam",
+      "first_seen_at": "2026-12-08T06:29:51.594Z",
+      "hostname": "vpn809278086",
+      "id": "v1:15152778cb87213d0acbe68fdc51e62d0811e8c354b26f8109d8eb8cfc08394a",
+      "ip": "1.52.222.42",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
+      "num_vpn_sessions": 0,
+      "openvpn_config_bytes": 10004,
+      "openvpn_config_sha256": "d0960582e873336c9e6dfff8a5cf895df974ba22289c6903b9518bde049ec704",
+      "ping_ms": 18,
+      "present_in_latest_source": true,
+      "probe_reason": "tcp",
+      "probe_targets": [
+        {
+          "ip": "1.52.222.42",
+          "port": 1356
+        }
+      ],
+      "score": 1443238,
+      "speed_bps": 65946068,
+      "tcp_probe": {
+        "checked_at": null,
+        "connect_ms": null,
+        "connected_endpoint": null,
+        "consecutive_failures": 0,
+        "last_failure_round": null,
+        "last_success_at": null,
+        "probe_source": "cloudflare_workers",
+        "round": null,
+        "status": "unknown",
+        "worker_id": null
+      }
+    },
+    {
+      "config": {
         "bytes": 13562,
         "path": "pool/configs/8fe05742a878d90d44b9fe13bd3cd2af7f6f4c446e35b511ff2fdd00e48d8e36.json",
         "sha256": "ce8fcee9bb1ca791d23007276a602a719345db452e440b252116d2b3a0247f0b"
@@ -31304,7 +31424,7 @@
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "d89fca717799096eaf1a1e3ca70f940bdf8a4166d606b114bc886e39d0810ca2",
       "ping_ms": 44,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -33096,7 +33216,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "6917b023537d1b5f79b7e82f400a5970bad92851933e6aafd7637dcf11a76f4d",
       "ping_ms": 30,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -37721,7 +37841,7 @@
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "74bbf1fe959e521b6bde5befab3fd7ffe8062e6cca4198193d17f9a7335048c6",
       "ping_ms": 28,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -40509,7 +40629,7 @@
       "hostname": "vpn466410372",
       "id": "v1:1c883dec3697f34f51e4f32c934f6887a9a203c65cb27767fa6d2467e194c6e4",
       "ip": "112.162.233.130",
-      "last_seen_at": "2026-12-08T05:29:48.068Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:22.783Z",
@@ -40528,11 +40648,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 67,
+      "num_vpn_sessions": 63,
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "7bcbb8e4ceccd6c85855ecbcc438683f2337370281823cb7492d320e65fc467e",
       "ping_ms": 25,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -40540,7 +40660,7 @@
           "port": 1664
         }
       ],
-      "score": 703726,
+      "score": 709847,
       "speed_bps": 445607977,
       "tcp_probe": {
         "checked_at": "2026-12-06T22:50:12.357Z",
@@ -40879,12 +40999,12 @@
       "hostname": "vpn229586533",
       "id": "v1:1cb446676dc9c2db772b88f67471c65f56700be5f6d86ace06717e4154ba632a",
       "ip": "66.234.219.122",
-      "last_seen_at": "2026-12-08T05:29:48.068Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "num_vpn_sessions": 0,
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "44d0b260f670d4309c6e515419553cea07f7a4ac22c5983088beadf3e8188e5d",
       "ping_ms": null,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -40892,7 +41012,7 @@
           "port": 1369
         }
       ],
-      "score": 1255185,
+      "score": 1248614,
       "speed_bps": 380758352,
       "tcp_probe": {
         "checked_at": null,
@@ -41768,7 +41888,7 @@
       "hostname": "vpn213335463",
       "id": "v1:1d589a6dead0dca1815899d16993492d34e030d174536988a9d4f72a4483eae8",
       "ip": "111.111.20.245",
-      "last_seen_at": "2026-12-07T17:29:47.041Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:26.133Z",
@@ -41787,11 +41907,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 87,
+      "num_vpn_sessions": 119,
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "1fed2f0e820a09c106805c0c0831d6260594e693d8940cc30eaec5a9f5035301",
-      "ping_ms": 4,
-      "present_in_latest_source": false,
+      "ping_ms": 3,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -41799,8 +41919,8 @@
           "port": 1601
         }
       ],
-      "score": 816526,
-      "speed_bps": 862585316,
+      "score": 869941,
+      "speed_bps": 931752104,
       "tcp_probe": {
         "checked_at": null,
         "connect_ms": null,
@@ -41818,8 +41938,8 @@
         "checked_at": "2026-12-07T20:16:30.465Z",
         "config_sha256": "1fed2f0e820a09c106805c0c0831d6260594e693d8940cc30eaec5a9f5035301",
         "connect_ms": null,
-        "consecutive_failures": 1,
-        "failure_round": 41589,
+        "consecutive_failures": 0,
+        "failure_round": null,
         "https_ms": null,
         "probe_source": "render_warp",
         "protocol": "tcp",
@@ -48807,7 +48927,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "7d1d14b7dace139562101e0588153de48575aa01531fc04433ba12b3fd27299b",
       "ping_ms": 33,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -48861,7 +48981,7 @@
       "hostname": "vpn192397778",
       "id": "v1:21e4f11fd6cdf43e4423e3d8d2bb835c9340c02e8c85170ff6db1c87c82d1ab6",
       "ip": "103.198.148.130",
-      "last_seen_at": "2026-12-07T16:59:54.516Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:35.487Z",
@@ -48883,8 +49003,8 @@
       "num_vpn_sessions": 18,
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "bd1932d064fc0f885c79ee49404bcd8d223698c8f9c02b1d32168f596888792e",
-      "ping_ms": 25,
-      "present_in_latest_source": false,
+      "ping_ms": 26,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -48892,8 +49012,8 @@
           "port": 995
         }
       ],
-      "score": 911825,
-      "speed_bps": 149976578,
+      "score": 969285,
+      "speed_bps": 87708919,
       "tcp_probe": {
         "checked_at": "2026-12-06T22:20:12.580Z",
         "connect_ms": 316,
@@ -48916,8 +49036,8 @@
         "checked_at": "2026-12-08T03:48:41.859Z",
         "config_sha256": "bd1932d064fc0f885c79ee49404bcd8d223698c8f9c02b1d32168f596888792e",
         "connect_ms": null,
-        "consecutive_failures": 1,
-        "failure_round": 41590,
+        "consecutive_failures": 0,
+        "failure_round": null,
         "https_ms": null,
         "probe_source": "render_warp",
         "protocol": "tcp",
@@ -49078,8 +49198,8 @@
     {
       "config": {
         "bytes": 13562,
-        "path": "pool/configs/5ce5a54fbeb706c144db84b32fe80cec87a9786c79cc34dec6625557650e2a36.json",
-        "sha256": "633241604309aec05ae6d468a0d28406519140fa4295869958eec8ff7b7dbf5c"
+        "path": "pool/configs/926229122df1cc7f9b211cc5debb0e8ff86155d0a88eda27c2697b34910a4b6a.json",
+        "sha256": "2534e631a27ed0cb3a0c098b7d804f6b5880c773600930dc82bff91bb8ccd8d9"
       },
       "country_code": "TH",
       "country_name": "Thailand",
@@ -49087,15 +49207,15 @@
       "hostname": "vpn765982704",
       "id": "v1:21fe121544e5d1606d0c136676cb754edf4b31c8efafc0bc6a96d5ee7103855b",
       "ip": "27.130.59.210",
-      "last_seen_at": "2026-12-08T01:29:46.028Z",
-      "num_vpn_sessions": 20,
-      "openvpn_config_bytes": 10007,
-      "openvpn_config_sha256": "5ce5a54fbeb706c144db84b32fe80cec87a9786c79cc34dec6625557650e2a36",
-      "ping_ms": 5,
-      "present_in_latest_source": false,
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
+      "num_vpn_sessions": 58,
+      "openvpn_config_bytes": 10006,
+      "openvpn_config_sha256": "926229122df1cc7f9b211cc5debb0e8ff86155d0a88eda27c2697b34910a4b6a",
+      "ping_ms": 3,
+      "present_in_latest_source": true,
       "probe_reason": "udp",
       "probe_targets": [],
-      "score": 839353,
+      "score": 875315,
       "speed_bps": 515107100,
       "tcp_probe": {
         "checked_at": null,
@@ -49108,19 +49228,6 @@
         "round": null,
         "status": "not_applicable",
         "worker_id": null
-      },
-      "vpn_probe": {
-        "attempted_at": "2026-12-08T01:45:41.135Z",
-        "checked_at": "2026-12-08T01:45:41.135Z",
-        "config_sha256": "5ce5a54fbeb706c144db84b32fe80cec87a9786c79cc34dec6625557650e2a36",
-        "connect_ms": null,
-        "consecutive_failures": 0,
-        "failure_round": null,
-        "https_ms": null,
-        "probe_source": "render_warp",
-        "protocol": "udp",
-        "stage": "control",
-        "status": "unknown"
       }
     },
     {
@@ -49579,7 +49686,7 @@
       "hostname": "vpn669303350",
       "id": "v1:225f819267207fdb3d38c3ec8892019fc08b6dfd05ed90d64f9506d49b997ce2",
       "ip": "112.186.243.60",
-      "last_seen_at": "2026-12-08T05:29:48.068Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:29.827Z",
@@ -49602,7 +49709,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "e9e0884c9ac999b1d654ffb0fe3211053c3f91200ead9f33684272c4aa610f86",
       "ping_ms": 32,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -49610,7 +49717,7 @@
           "port": 995
         }
       ],
-      "score": 597217,
+      "score": 599115,
       "speed_bps": 179683016,
       "tcp_probe": {
         "checked_at": "2026-12-06T14:13:08.584Z",
@@ -54592,7 +54699,7 @@
       "hostname": "vpn386448989",
       "id": "v1:26058be5752a464d5855801917ef6455e8e6d8097935ac4ad6be3f6512edb292",
       "ip": "204.111.161.206",
-      "last_seen_at": "2026-12-08T06:27:55.287Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "num_vpn_sessions": 50,
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "2179f6870afc6fd986e3046f683e12880c2aea469c110d75eea04c34553bf4e4",
@@ -54600,7 +54707,7 @@
       "present_in_latest_source": true,
       "probe_reason": "udp",
       "probe_targets": [],
-      "score": 1901957,
+      "score": 1892509,
       "speed_bps": 319391070,
       "tcp_probe": {
         "checked_at": null,
@@ -60880,7 +60987,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "b690e0c52c96ea0d925802a3e6b77f8091b09f179dfc04ae08a44339a4a0de23",
       "ping_ms": 23,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -64381,6 +64488,41 @@
     {
       "config": {
         "bytes": 13558,
+        "path": "pool/configs/9c618201d5d0a3d9207e4a1c636ab2b0ee1fab6814568ba3ac3e975a65df84ba.json",
+        "sha256": "2489a42bff183d372ab816af9abe314290ef0b9bc5dd11c787026efc81170eef"
+      },
+      "country_code": "MM",
+      "country_name": "Myanmar",
+      "first_seen_at": "2026-12-08T06:29:51.594Z",
+      "hostname": "vpn527953664",
+      "id": "v1:2c8fae6a4fc2bf585b73e465d20bf62ebcdbf7ff8ece23a17c334a5ec79bd96c",
+      "ip": "45.125.4.7",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
+      "num_vpn_sessions": 0,
+      "openvpn_config_bytes": 10004,
+      "openvpn_config_sha256": "9c618201d5d0a3d9207e4a1c636ab2b0ee1fab6814568ba3ac3e975a65df84ba",
+      "ping_ms": 17,
+      "present_in_latest_source": true,
+      "probe_reason": "udp",
+      "probe_targets": [],
+      "score": 636842,
+      "speed_bps": 80598401,
+      "tcp_probe": {
+        "checked_at": null,
+        "connect_ms": null,
+        "connected_endpoint": null,
+        "consecutive_failures": 0,
+        "last_failure_round": null,
+        "last_success_at": null,
+        "probe_source": "cloudflare_workers",
+        "round": null,
+        "status": "not_applicable",
+        "worker_id": null
+      }
+    },
+    {
+      "config": {
+        "bytes": 13558,
         "path": "pool/configs/0d2822567c137a495e54386a5ac34e56ce92064e9da22cf6a358210b00c92618.json",
         "sha256": "831a851dc6b314a2887312a14cd259692ae6c203ac09e8bffe3d8f64f87fcbe1"
       },
@@ -66984,7 +67126,7 @@
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "3022778bb45307fa028b9f429a0f638ff76f28dde6cdf27e6b8c03dff89a7fd0",
       "ping_ms": 26,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -67654,7 +67796,7 @@
       "hostname": "vpn669570732",
       "id": "v1:2f6338bcdcbc2566d48c6d6f95a8f0a104ccfe6bc12d5ba37926c80885804e0b",
       "ip": "203.239.250.108",
-      "last_seen_at": "2026-12-06T04:00:19.092Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:35.572Z",
@@ -67673,11 +67815,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 16,
+      "num_vpn_sessions": 9,
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "698f3af5bc1a305ac84257a0301f7aad1ca5422f87bb31221db6640bb4f33e24",
       "ping_ms": 30,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -67685,8 +67827,8 @@
           "port": 1548
         }
       ],
-      "score": 1387564,
-      "speed_bps": 95089780,
+      "score": 621805,
+      "speed_bps": 82538603,
       "tcp_probe": {
         "checked_at": "2026-12-07T01:14:35.605Z",
         "connect_ms": 242,
@@ -67709,8 +67851,8 @@
         "checked_at": "2026-12-07T22:48:51.485Z",
         "config_sha256": "698f3af5bc1a305ac84257a0301f7aad1ca5422f87bb31221db6640bb4f33e24",
         "connect_ms": null,
-        "consecutive_failures": 2,
-        "failure_round": 41589,
+        "consecutive_failures": 0,
+        "failure_round": null,
         "https_ms": null,
         "probe_source": "render_warp",
         "protocol": "tcp",
@@ -68693,7 +68835,7 @@
       "hostname": "vpn857053991",
       "id": "v1:3046ec98230193f87e9f034698558a6eb24af380d1428e00a32382378cc1a935",
       "ip": "112.153.100.72",
-      "last_seen_at": "2026-12-07T22:59:45.240Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:25.398Z",
@@ -68712,11 +68854,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 49,
+      "num_vpn_sessions": 51,
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "f09dc7c2ae7723ddbc31025cd8e44298241f43cf9476082f947d477f170cc8ac",
-      "ping_ms": 42,
-      "present_in_latest_source": false,
+      "ping_ms": 43,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -68724,8 +68866,8 @@
           "port": 1467
         }
       ],
-      "score": 905232,
-      "speed_bps": 94912222,
+      "score": 938703,
+      "speed_bps": 93940840,
       "tcp_probe": {
         "checked_at": "2026-12-07T03:34:30.780Z",
         "connect_ms": 253,
@@ -70705,7 +70847,7 @@
       "hostname": "public-vpn-71",
       "id": "v1:320ae2f6ce3222911a204ab09f83ec394d82be258379f5af3527a068f1ef7a22",
       "ip": "219.100.37.25",
-      "last_seen_at": "2026-12-08T02:29:51.379Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:35.259Z",
@@ -70724,11 +70866,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 94,
+      "num_vpn_sessions": 88,
       "openvpn_config_bytes": 10005,
       "openvpn_config_sha256": "9d0c5e16434cea01169e9e6a5de9c9d1a4efa897ae5e754d47a576d86503909b",
-      "ping_ms": 11,
-      "present_in_latest_source": false,
+      "ping_ms": 14,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -70736,8 +70878,8 @@
           "port": 443
         }
       ],
-      "score": 2409135,
-      "speed_bps": 329020252,
+      "score": 2855663,
+      "speed_bps": 290185213,
       "tcp_probe": {
         "checked_at": "2026-12-07T03:14:28.237Z",
         "connect_ms": 235,
@@ -70881,7 +71023,7 @@
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "8cbaa532b50b9e3b2131dd972a49fe24a51fb9a1272475ab012ef82f5241745e",
       "ping_ms": 34,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -73811,7 +73953,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "30bd193114a62d27264721174b802ce3af026478dab164f42c93e1df98a1058c",
       "ping_ms": 32,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -74485,7 +74627,7 @@
       "hostname": "vpn605489791",
       "id": "v1:3452a443a3de3e72da591cf4f4508041d675eaa9483978c6428891ca892966b9",
       "ip": "180.183.151.235",
-      "last_seen_at": "2026-12-08T05:29:48.068Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:35.389Z",
@@ -74504,11 +74646,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 142,
+      "num_vpn_sessions": 150,
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "93205dd71347526571222715b7ae452e48c82cd79bfe9adfef60c0885bc37253",
       "ping_ms": 4,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -74516,7 +74658,7 @@
           "port": 1441
         }
       ],
-      "score": 724443,
+      "score": 712446,
       "speed_bps": 601102710,
       "tcp_probe": {
         "checked_at": null,
@@ -78018,7 +78160,7 @@
       "openvpn_config_bytes": 10003,
       "openvpn_config_sha256": "2c049bab62961ed1fb590554c43d725fd86499e4bebe033dccbcc1288fd16591",
       "ping_ms": 15,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -80162,6 +80304,46 @@
         "protocol": "tcp",
         "stage": "openvpn",
         "status": "failed"
+      }
+    },
+    {
+      "config": {
+        "bytes": 13558,
+        "path": "pool/configs/bd478b8ef42376c7d4284b11df9b93a02300752d0ef4a0871d61c129b7d6d815.json",
+        "sha256": "dbeb78817e92db79130341692686c65a0a042fce957ab1deb006c379b8e896c8"
+      },
+      "country_code": "VN",
+      "country_name": "Viet Nam",
+      "first_seen_at": "2026-12-08T06:29:51.594Z",
+      "hostname": "vpn178239969",
+      "id": "v1:39154d35eda1eb865f9ad54d8314f5905a97fb3db79537cd1c706827236a0628",
+      "ip": "1.52.222.42",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
+      "num_vpn_sessions": 0,
+      "openvpn_config_bytes": 10004,
+      "openvpn_config_sha256": "bd478b8ef42376c7d4284b11df9b93a02300752d0ef4a0871d61c129b7d6d815",
+      "ping_ms": 19,
+      "present_in_latest_source": true,
+      "probe_reason": "tcp",
+      "probe_targets": [
+        {
+          "ip": "1.52.222.42",
+          "port": 1634
+        }
+      ],
+      "score": 1439143,
+      "speed_bps": 156631361,
+      "tcp_probe": {
+        "checked_at": null,
+        "connect_ms": null,
+        "connected_endpoint": null,
+        "consecutive_failures": 0,
+        "last_failure_round": null,
+        "last_success_at": null,
+        "probe_source": "cloudflare_workers",
+        "round": null,
+        "status": "unknown",
+        "worker_id": null
       }
     },
     {
@@ -83333,7 +83515,7 @@
       "hostname": "public-vpn-79",
       "id": "v1:3b74724dbd746105a2bd48285d2c19694768a7f891410c3052f138369fa54470",
       "ip": "219.100.37.27",
-      "last_seen_at": "2026-12-08T00:59:53.096Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:26.263Z",
@@ -83352,11 +83534,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 70,
+      "num_vpn_sessions": 71,
       "openvpn_config_bytes": 10005,
       "openvpn_config_sha256": "2a9eaf0728ce268f14d98c830a1cc46f0708a8ae1be0df835e9ebd4697f7597b",
-      "ping_ms": 13,
-      "present_in_latest_source": false,
+      "ping_ms": 9,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -83364,8 +83546,8 @@
           "port": 443
         }
       ],
-      "score": 1641660,
-      "speed_bps": 384547692,
+      "score": 1642350,
+      "speed_bps": 298535310,
       "tcp_probe": {
         "checked_at": "2026-12-06T11:38:10.805Z",
         "connect_ms": 253,
@@ -87532,7 +87714,7 @@
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "c65308322ce0b38e2dac7a944ee85cbcc4a482dd0c4d60149f5b9af896683ce7",
       "ping_ms": 46,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -88711,7 +88893,7 @@
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "26892c7d8a9b11cbe405816ff8ee3efb580d6b75a18d35b9f89a2ac4ea9e3be6",
       "ping_ms": 19,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -92065,7 +92247,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "47e6942f008674dd823f96bc632e741680b2a7736f5b2534b64bf5b5818d4e09",
       "ping_ms": 2,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -95517,7 +95699,7 @@
       "openvpn_config_bytes": 10004,
       "openvpn_config_sha256": "82d4e792ee3dc7f6605cf063e88b61993f30d01d911c09bade16963b4a931539",
       "ping_ms": 32,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -95994,7 +96176,7 @@
       "hostname": "vpn774927062",
       "id": "v1:4431de668b12d070b8ee797467c3b036dc2ca9471e556129db27509dd80e0522",
       "ip": "118.105.225.45",
-      "last_seen_at": "2026-12-08T01:59:46.238Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:21.439Z",
@@ -96013,11 +96195,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 187,
+      "num_vpn_sessions": 189,
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "cfd5c53cd25926f7f2a896ea4fbf49f813995e84ed717db0bc288332d20173cd",
-      "ping_ms": 8,
-      "present_in_latest_source": false,
+      "ping_ms": 10,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -96025,8 +96207,8 @@
           "port": 1776
         }
       ],
-      "score": 1356502,
-      "speed_bps": 2160832488,
+      "score": 1358739,
+      "speed_bps": 1850833692,
       "tcp_probe": {
         "checked_at": "2026-12-06T10:43:16.701Z",
         "connect_ms": 247,
@@ -97024,7 +97206,7 @@
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "b3784c039916c79483dddb717206ad472664bfbb9b33d325ce703937a57232aa",
       "ping_ms": 11,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "udp",
       "probe_targets": [],
       "score": 593296,
@@ -97652,7 +97834,7 @@
       "hostname": "vpn637208406",
       "id": "v1:453d889bee2051cc63b8c3c3ecbece886d3ec19cfe84a5fe285921b5a8f450d5",
       "ip": "175.207.173.82",
-      "last_seen_at": "2026-12-08T02:29:51.379Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:35.630Z",
@@ -97671,11 +97853,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 78,
+      "num_vpn_sessions": 56,
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "4928d916a6dd7d168380bece8d3adf74012a4dae227c48be48eddf21a194d432",
-      "ping_ms": 33,
-      "present_in_latest_source": false,
+      "ping_ms": 34,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -97683,8 +97865,8 @@
           "port": 995
         }
       ],
-      "score": 1278920,
-      "speed_bps": 76371172,
+      "score": 1277868,
+      "speed_bps": 87683780,
       "tcp_probe": {
         "checked_at": "2026-12-07T09:07:33.684Z",
         "connect_ms": 243,
@@ -98339,7 +98521,7 @@
       "hostname": "vpn813440287",
       "id": "v1:4594dcecd5e39fa1bd4a468f4e718c1a3158e837325edce976ad287c625a78ea",
       "ip": "119.196.23.11",
-      "last_seen_at": "2026-12-08T00:29:47.123Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:34.649Z",
@@ -98358,11 +98540,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 82,
+      "num_vpn_sessions": 79,
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "eebfcc8d750abc2dd51e4f6fc898a7ce62e17c837e1792e329b05097b96e8ef9",
       "ping_ms": 31,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -98370,8 +98552,8 @@
           "port": 1604
         }
       ],
-      "score": 1458740,
-      "speed_bps": 64654024,
+      "score": 1451762,
+      "speed_bps": 67362267,
       "tcp_probe": {
         "checked_at": "2026-12-06T20:30:20.336Z",
         "connect_ms": 245,
@@ -99656,7 +99838,7 @@
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "4d0f55f890fd5cf824e6ebd7f9be049b48d7723abd091719e1faa924781f5a6d",
       "ping_ms": 3,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -103789,7 +103971,7 @@
       "openvpn_config_bytes": 10005,
       "openvpn_config_sha256": "f35abb151e7e8de25790b93c0f0675686059bb165b10f90810f1866dfff7fa87",
       "ping_ms": 7,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -104418,7 +104600,7 @@
       "openvpn_config_bytes": 10004,
       "openvpn_config_sha256": "1651ec69596889091fe97ea23966809b27b003f6832767db829b2d2beb7ba205",
       "ping_ms": 36,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -104823,7 +105005,7 @@
       "hostname": "vpn718496341",
       "id": "v1:49e0df1be40989af93da36b7035c0b51a5141f8a32dfe0e9b8819786ec0632c1",
       "ip": "110.135.205.179",
-      "last_seen_at": "2026-12-07T14:29:43.492Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:35.362Z",
@@ -104842,11 +105024,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 15,
+      "num_vpn_sessions": 21,
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "8ed02f5cb956f653688e9a514fc37e2a79edeabcbb2bce280034cb24e5433513",
-      "ping_ms": 49,
-      "present_in_latest_source": false,
+      "ping_ms": 34,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -104854,8 +105036,8 @@
           "port": 1625
         }
       ],
-      "score": 1401564,
-      "speed_bps": 112581208,
+      "score": 1451075,
+      "speed_bps": 116815563,
       "tcp_probe": {
         "checked_at": "2026-12-06T20:35:20.119Z",
         "connect_ms": 266,
@@ -104878,8 +105060,8 @@
         "checked_at": "2026-12-08T00:20:09.739Z",
         "config_sha256": "8ed02f5cb956f653688e9a514fc37e2a79edeabcbb2bce280034cb24e5433513",
         "connect_ms": 7652,
-        "consecutive_failures": 1,
-        "failure_round": 41590,
+        "consecutive_failures": 0,
+        "failure_round": null,
         "https_ms": 5000,
         "last_success_at": "2026-12-07T12:49:41.696Z",
         "probe_source": "render_warp",
@@ -106601,7 +106783,7 @@
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "f26ef5065dd593e56bf800667e68f0f68e30f99d40cead88ab5a6fff5fc41c49",
       "ping_ms": 2,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -106649,7 +106831,7 @@
       "hostname": "public-vpn-160",
       "id": "v1:4b44b9ce3f48896dc310bec9581282242f165e7025df1d370c91c9f8b16e9bca",
       "ip": "219.100.37.124",
-      "last_seen_at": "2026-12-08T05:29:48.068Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:35.095Z",
@@ -106668,11 +106850,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 135,
+      "num_vpn_sessions": 141,
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "b21307b0b3188773e77364b2cade59a6161d81ebd9e1c5a94d79bba26a257cd7",
       "ping_ms": 16,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -106680,7 +106862,7 @@
           "port": 443
         }
       ],
-      "score": 2870307,
+      "score": 2839108,
       "speed_bps": 339320159,
       "tcp_probe": {
         "checked_at": "2026-12-06T13:13:15.454Z",
@@ -108583,16 +108765,16 @@
       "hostname": "vpn640380829",
       "id": "v1:4c86796177c5e01f1c966b0ba309b57ef3236d853ad823f1ac8fc3ced8d0f7a5",
       "ip": "27.130.194.108",
-      "last_seen_at": "2026-12-08T04:59:44.834Z",
-      "num_vpn_sessions": 51,
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
+      "num_vpn_sessions": 58,
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "9e8ca641d54a717f7a9524bee62c01aae60d59896c706782e9775f49ebe8c5a1",
-      "ping_ms": 7,
-      "present_in_latest_source": false,
+      "ping_ms": 8,
+      "present_in_latest_source": true,
       "probe_reason": "udp",
       "probe_targets": [],
-      "score": 664359,
-      "speed_bps": 236795836,
+      "score": 661388,
+      "speed_bps": 338187983,
       "tcp_probe": {
         "checked_at": null,
         "connect_ms": null,
@@ -112464,6 +112646,46 @@
         "protocol": "tcp",
         "stage": "openvpn",
         "status": "failed"
+      }
+    },
+    {
+      "config": {
+        "bytes": 13558,
+        "path": "pool/configs/976c1765becfde3832c7965c2657d0cb6508bf6beb6c77710a6f2c91d6b18829.json",
+        "sha256": "c915d1fe9cdda2aa615cfc772e57bb8f97d1dbb43c5c9992d7a1a2903e9f2b4d"
+      },
+      "country_code": "VN",
+      "country_name": "Viet Nam",
+      "first_seen_at": "2026-12-08T06:29:51.594Z",
+      "hostname": "vpn279190265",
+      "id": "v1:4f82dcb54896bf6f8b9c0bbde82ea1ce1ebc2105d120938ab2c348568ba1928b",
+      "ip": "1.52.222.42",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
+      "num_vpn_sessions": 75,
+      "openvpn_config_bytes": 10004,
+      "openvpn_config_sha256": "976c1765becfde3832c7965c2657d0cb6508bf6beb6c77710a6f2c91d6b18829",
+      "ping_ms": 19,
+      "present_in_latest_source": true,
+      "probe_reason": "tcp",
+      "probe_targets": [
+        {
+          "ip": "1.52.222.42",
+          "port": 1901
+        }
+      ],
+      "score": 1484902,
+      "speed_bps": 85835596,
+      "tcp_probe": {
+        "checked_at": null,
+        "connect_ms": null,
+        "connected_endpoint": null,
+        "consecutive_failures": 0,
+        "last_failure_round": null,
+        "last_success_at": null,
+        "probe_source": "cloudflare_workers",
+        "round": null,
+        "status": "unknown",
+        "worker_id": null
       }
     },
     {
@@ -122339,7 +122561,7 @@
       "hostname": "vpn464496826",
       "id": "v1:5727bad36dff01557e558c85b9772c34fdc516113a34a1ab59c2a5e3bc9a8b06",
       "ip": "126.171.177.77",
-      "last_seen_at": "2026-12-07T21:30:05.591Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:35.485Z",
@@ -122358,11 +122580,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 20,
+      "num_vpn_sessions": 56,
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "ac627c929b7e301c7a47d9f79c183de2dfffff95b084977bff64505234ca490d",
       "ping_ms": 15,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -122370,8 +122592,8 @@
           "port": 1671
         }
       ],
-      "score": 650561,
-      "speed_bps": 209315250,
+      "score": 728624,
+      "speed_bps": 240344108,
       "tcp_probe": {
         "checked_at": "2026-12-06T19:33:13.658Z",
         "connect_ms": null,
@@ -122782,7 +123004,7 @@
       "hostname": "laud",
       "id": "v1:5775c190d4f671ff8f463c06b922ae189af3e01344eef97da77648da14058442",
       "ip": "115.179.206.241",
-      "last_seen_at": "2026-12-08T06:27:55.287Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:23.438Z",
@@ -122813,7 +123035,7 @@
           "port": 443
         }
       ],
-      "score": 1430649,
+      "score": 1425621,
       "speed_bps": 642548419,
       "tcp_probe": {
         "checked_at": "2026-12-07T06:14:31.576Z",
@@ -125040,7 +125262,7 @@
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "ee6814b9f96d2eb0e9ce2ee2b16ac3d55fb19060fd9f87b526d81b08140ecc95",
       "ping_ms": 34,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -126046,7 +126268,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "7243568d571032c36ceebc73ee5e241cb617d9a8b17eda06666659a3f7faad58",
       "ping_ms": 11,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -127309,12 +127531,12 @@
       "hostname": "vpn882137641",
       "id": "v1:59e33fc9755aa9db201be694392ef177b746aefefed7b704537b67256468b2a6",
       "ip": "125.55.149.142",
-      "last_seen_at": "2026-12-07T21:59:59.183Z",
-      "num_vpn_sessions": 30,
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
+      "num_vpn_sessions": 49,
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "1b0f534fae45f61f3395a2820e2bf4d55ce027bfcdd704080d3b48d8f1ccf22a",
       "ping_ms": 13,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -127322,8 +127544,8 @@
           "port": 1648
         }
       ],
-      "score": 657542,
-      "speed_bps": 634099704,
+      "score": 700706,
+      "speed_bps": 596120496,
       "tcp_probe": {
         "checked_at": null,
         "connect_ms": null,
@@ -127987,6 +128209,41 @@
     },
     {
       "config": {
+        "bytes": 13558,
+        "path": "pool/configs/6a003e9fd04c31832c9a72436278c4cb300b91c80bf43cb87e100a5a315e8786.json",
+        "sha256": "dfb1c61bcea6c042f9b7446ffdb34c5564d0e06274f14c4c15d31f394f469dd0"
+      },
+      "country_code": "JP",
+      "country_name": "Japan",
+      "first_seen_at": "2026-12-08T06:29:51.594Z",
+      "hostname": "vpn537511968",
+      "id": "v1:5a477782d7798e561450fba823616b014141151ffc6f1856156bae8ab7266b6c",
+      "ip": "123.0.67.236",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
+      "num_vpn_sessions": 0,
+      "openvpn_config_bytes": 10005,
+      "openvpn_config_sha256": "6a003e9fd04c31832c9a72436278c4cb300b91c80bf43cb87e100a5a315e8786",
+      "ping_ms": 6,
+      "present_in_latest_source": true,
+      "probe_reason": "udp",
+      "probe_targets": [],
+      "score": 611935,
+      "speed_bps": 553643425,
+      "tcp_probe": {
+        "checked_at": null,
+        "connect_ms": null,
+        "connected_endpoint": null,
+        "consecutive_failures": 0,
+        "last_failure_round": null,
+        "last_success_at": null,
+        "probe_source": "cloudflare_workers",
+        "round": null,
+        "status": "not_applicable",
+        "worker_id": null
+      }
+    },
+    {
+      "config": {
         "bytes": 13566,
         "path": "pool/configs/58247273b4fb23025ed08b59163ffaa212642c6710fccaea9849d6a1f510b5ea.json",
         "sha256": "ffc0df53acc8d269d96a8380ecc378d79c59bb5be0e9ccf682e9d4e47f23fbab"
@@ -128264,7 +128521,7 @@
       "hostname": "vpn842469173",
       "id": "v1:5a85a5dc77af2d7ede705a5048dfca876b0f3f07dba0d5e0325822814888c291",
       "ip": "211.195.82.154",
-      "last_seen_at": "2026-12-07T20:00:05.482Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:31.324Z",
@@ -128283,11 +128540,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 31,
+      "num_vpn_sessions": 43,
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "9c66b10223aff65f05c5bd0d341ae0d1103eb1f18db76c0e308136cbc9fc9bf8",
       "ping_ms": 31,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -128295,8 +128552,8 @@
           "port": 1541
         }
       ],
-      "score": 571670,
-      "speed_bps": 682804587,
+      "score": 622276,
+      "speed_bps": 66861992,
       "tcp_probe": {
         "checked_at": "2026-12-07T01:09:39.985Z",
         "connect_ms": null,
@@ -128826,7 +129083,7 @@
       "hostname": "vpn387193944",
       "id": "v1:5ad0ff658b7815ab3a5147e30d79741443868d0698137bb10da971dcefe6a87f",
       "ip": "211.104.223.91",
-      "last_seen_at": "2026-12-08T06:27:55.287Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:30.059Z",
@@ -128857,7 +129114,7 @@
           "port": 995
         }
       ],
-      "score": 882084,
+      "score": 882289,
       "speed_bps": 26480942,
       "tcp_probe": {
         "checked_at": "2026-12-07T09:42:26.424Z",
@@ -130299,7 +130556,7 @@
       "hostname": "public-vpn-182",
       "id": "v1:5be0e41a690be5cb81dc663b8bf839ea530629e46abdf379ce7581b716e6194c",
       "ip": "219.100.37.177",
-      "last_seen_at": "2026-12-08T00:59:53.096Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:33.219Z",
@@ -130318,11 +130575,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 171,
+      "num_vpn_sessions": 159,
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "c4d6b474178b7e7c82974da1773a3320e33ef7243bb80ee0b57721cc16277a83",
-      "ping_ms": 18,
-      "present_in_latest_source": false,
+      "ping_ms": 12,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -130331,7 +130588,7 @@
         }
       ],
       "score": 2626339,
-      "speed_bps": 1127258826,
+      "speed_bps": 985704305,
       "tcp_probe": {
         "checked_at": "2026-12-06T22:50:12.357Z",
         "connect_ms": 231,
@@ -133481,7 +133738,7 @@
       "hostname": "vpn461782020",
       "id": "v1:5e5e8cf86e67fd4992700036e2a93c46bbfb4a0bb31a112ffd2f1fce47c94f55",
       "ip": "180.65.115.39",
-      "last_seen_at": "2026-12-07T21:59:59.183Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:23.284Z",
@@ -133500,11 +133757,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 28,
+      "num_vpn_sessions": 47,
       "openvpn_config_bytes": 10005,
       "openvpn_config_sha256": "d5081bf836ab0ab998ee41fc8795c12e12c962dd6cd01ca72e158cf204db8b3b",
-      "ping_ms": 37,
-      "present_in_latest_source": false,
+      "ping_ms": 47,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -133512,8 +133769,8 @@
           "port": 995
         }
       ],
-      "score": 1339815,
-      "speed_bps": 74888664,
+      "score": 1330385,
+      "speed_bps": 34635643,
       "tcp_probe": {
         "checked_at": "2026-12-06T23:15:10.974Z",
         "connect_ms": 243,
@@ -135844,12 +136101,12 @@
       "hostname": "vpn954148468",
       "id": "v1:60180fa2917f382699159f289638cb1beaf7e7fd4b9e9b90c11794e5b8d5a50d",
       "ip": "14.40.8.14",
-      "last_seen_at": "2026-12-07T15:43:54.549Z",
-      "num_vpn_sessions": 17,
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
+      "num_vpn_sessions": 5,
       "openvpn_config_bytes": 10002,
       "openvpn_config_sha256": "92c54d4ce657f522b5354800c2d63b75eac6a7fb54f2e5f845421aa78bb1eaec",
       "ping_ms": 30,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -135857,8 +136114,8 @@
           "port": 995
         }
       ],
-      "score": 551481,
-      "speed_bps": 393800046,
+      "score": 594512,
+      "speed_bps": 324514561,
       "tcp_probe": {
         "checked_at": null,
         "connect_ms": null,
@@ -135876,8 +136133,8 @@
         "checked_at": "2026-12-08T06:21:52.464Z",
         "config_sha256": "92c54d4ce657f522b5354800c2d63b75eac6a7fb54f2e5f845421aa78bb1eaec",
         "connect_ms": 2359,
-        "consecutive_failures": 1,
-        "failure_round": 41590,
+        "consecutive_failures": 0,
+        "failure_round": null,
         "https_ms": 5000,
         "probe_source": "render_warp",
         "protocol": "tcp",
@@ -135974,12 +136231,12 @@
       "hostname": "vpn335420198",
       "id": "v1:601e69447f1170f3c48f85be51af21ceaf9e5bce16fccb6b188fd99bbd48b116",
       "ip": "58.65.59.83",
-      "last_seen_at": "2026-12-08T05:29:48.068Z",
-      "num_vpn_sessions": 33,
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
+      "num_vpn_sessions": 44,
       "openvpn_config_bytes": 10004,
       "openvpn_config_sha256": "202297e443f8477e1e24f99d69b43783a7e8026c09d7b5ea5ac81fb1e99e8432",
-      "ping_ms": 4,
-      "present_in_latest_source": false,
+      "ping_ms": 5,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -135987,8 +136244,8 @@
           "port": 1488
         }
       ],
-      "score": 803213,
-      "speed_bps": 240011560,
+      "score": 816779,
+      "speed_bps": 226840971,
       "tcp_probe": {
         "checked_at": null,
         "connect_ms": null,
@@ -140402,7 +140659,7 @@
       "hostname": "public-vpn-53",
       "id": "v1:63d9b5ce0453eb31d0b57b030e41a2eed86944ccdee3e26e28a8898fab99b34b",
       "ip": "219.100.37.225",
-      "last_seen_at": "2026-12-08T00:59:53.096Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:36.058Z",
@@ -140421,11 +140678,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 13,
+      "num_vpn_sessions": 14,
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "1fc7f1870dbcb2bbd641caddc5d30dd12620ac8b0eabd160a5115bb0208c6b94",
-      "ping_ms": 18,
-      "present_in_latest_source": false,
+      "ping_ms": 22,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -140433,8 +140690,8 @@
           "port": 443
         }
       ],
-      "score": 2070524,
-      "speed_bps": 313497609,
+      "score": 2044421,
+      "speed_bps": 274202296,
       "tcp_probe": {
         "checked_at": "2026-12-07T00:33:12.665Z",
         "connect_ms": 252,
@@ -140994,7 +141251,7 @@
       "hostname": "vpn897910605",
       "id": "v1:642d9473ccece47e6a41041db399da261b5e4df4f4aac6e563198bcc12d28cca",
       "ip": "118.82.55.107",
-      "last_seen_at": "2026-12-08T00:29:47.123Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:24.269Z",
@@ -141013,11 +141270,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 81,
+      "num_vpn_sessions": 72,
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "b4beba7ca4fd9265b15ecf233854131dfe1acf34c47fc311d6a41e39efb41548",
-      "ping_ms": 21,
-      "present_in_latest_source": false,
+      "ping_ms": 22,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -141025,8 +141282,8 @@
           "port": 1290
         }
       ],
-      "score": 1079951,
-      "speed_bps": 166449132,
+      "score": 1091053,
+      "speed_bps": 174538979,
       "tcp_probe": {
         "checked_at": "2026-12-06T18:08:11.801Z",
         "connect_ms": 258,
@@ -141160,7 +141417,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "9284644571a014a181b1aec181c6b9227bd14e785bb0db0626827222ab57bedc",
       "ping_ms": 31,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -141211,7 +141468,7 @@
       "hostname": "vpn452983602",
       "id": "v1:64a0f24c6c774550813a308e8de3d57f04a4f4e97adee36ada99c75c76a3c197",
       "ip": "221.168.230.18",
-      "last_seen_at": "2026-12-08T01:59:46.238Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:34.854Z",
@@ -141230,11 +141487,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 34,
+      "num_vpn_sessions": 26,
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "c5adf8339cda216ae8aab1fc60ca056ad271fde0a2b74a576475def5102f6cff",
       "ping_ms": 32,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -141242,8 +141499,8 @@
           "port": 1896
         }
       ],
-      "score": 750171,
-      "speed_bps": 88131924,
+      "score": 706940,
+      "speed_bps": 25900468,
       "tcp_probe": {
         "checked_at": "2026-12-06T20:55:12.699Z",
         "connect_ms": 257,
@@ -141434,7 +141691,7 @@
       "hostname": "vpn486662942",
       "id": "v1:64ad9c8c3d73b488b1f874b610732e7cda2c43e70abb9e0e3ad61ffb61ca25e2",
       "ip": "153.232.236.192",
-      "last_seen_at": "2026-12-08T05:59:42.248Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:35.717Z",
@@ -141453,11 +141710,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 38,
+      "num_vpn_sessions": 19,
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "b257bd32fa62ef76c0e7f666957ee0e4ca8c4d5b1d4992386019d886bc7f0c1c",
       "ping_ms": 9,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -141465,7 +141722,7 @@
           "port": 1730
         }
       ],
-      "score": 861458,
+      "score": 850576,
       "speed_bps": 450951513,
       "tcp_probe": {
         "checked_at": "2026-12-06T12:55:15.348Z",
@@ -142130,7 +142387,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "554ea0bbb8664c3a3f8ecefdf1ea9f264114384efebc40314ff1fab437eea8e0",
       "ping_ms": 11,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "udp",
       "probe_targets": [],
       "score": 1538248,
@@ -143899,7 +144156,7 @@
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "2709f29c2ce0219b898ef0706cdae7083558d490e7c49e7a0d56d3d4f82c123b",
       "ping_ms": 12,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -144102,7 +144359,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "4229119c77f7922d798fd3960dbfc7d24bee1ec029d362c1f0eed87bbba12dc1",
       "ping_ms": 1,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "udp",
       "probe_targets": [],
       "score": 683259,
@@ -144892,7 +145149,7 @@
       "hostname": "vpn889393112",
       "id": "v1:67485d3afe975945415523d5549cf8963425e5b0af7457886c04ed5c832280c7",
       "ip": "153.220.188.97",
-      "last_seen_at": "2026-12-06T06:30:13.753Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:36.060Z",
@@ -144911,11 +145168,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 16,
+      "num_vpn_sessions": 18,
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "2fec5d06aa8f0254811427963b0ffae61d86e79168e1adc30d52b00b1c6d98af",
       "ping_ms": 22,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -144923,8 +145180,8 @@
           "port": 1900
         }
       ],
-      "score": 603187,
-      "speed_bps": 171787024,
+      "score": 607890,
+      "speed_bps": 188016595,
       "tcp_probe": {
         "checked_at": "2026-12-07T03:24:33.931Z",
         "connect_ms": null,
@@ -146552,7 +146809,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "cb55661ecf1b5ce38212ba04ed8241c9cfede617b9a6991d018d48b06a5fb5ed",
       "ping_ms": 28,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -155419,7 +155676,7 @@
       "openvpn_config_bytes": 10005,
       "openvpn_config_sha256": "3a7352ca47cdfacc4d0d45fd82790611376485a2731d2c0c366e656240c62617",
       "ping_ms": 15,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -158697,7 +158954,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "0a44c0bd3ec8437d6ecfaf6406439bc1d61336b68b90fdfc631a441a3d882e92",
       "ping_ms": 25,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -160099,7 +160356,7 @@
       "hostname": "public-vpn-257",
       "id": "v1:73155934fa4a0144fc7bca97cb10426150a124f95474bb92a332badd121ca3d6",
       "ip": "219.100.37.208",
-      "last_seen_at": "2026-12-08T00:59:53.096Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:29.101Z",
@@ -160118,11 +160375,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 125,
+      "num_vpn_sessions": 141,
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "207049d3f3e9c582222cdf87e2ecc6e36bf4ee471d8bf2677cbca67f94cc1807",
-      "ping_ms": 15,
-      "present_in_latest_source": false,
+      "ping_ms": 26,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -160130,8 +160387,8 @@
           "port": 443
         }
       ],
-      "score": 1227896,
-      "speed_bps": 993214515,
+      "score": 1188729,
+      "speed_bps": 868952977,
       "tcp_probe": {
         "checked_at": "2026-12-07T05:57:32.496Z",
         "connect_ms": 242,
@@ -162856,7 +163113,7 @@
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "41649ba5df68ac4a9899c64935790c6f0199579e88c0b3be8050bd42550ad708",
       "ping_ms": 29,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -165613,7 +165870,7 @@
       "hostname": "vpn295755714",
       "id": "v1:76b91636de339711f34111c895b053541c492df7a0fc7f01e7c05a9672acfafe",
       "ip": "106.168.151.103",
-      "last_seen_at": "2026-12-06T13:30:10.288Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:35.898Z",
@@ -165632,11 +165889,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 44,
+      "num_vpn_sessions": 41,
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "6073157b08e77a5d21cca7f354df98368be7f76488e390cb240f5c96414d3fd4",
       "ping_ms": 3,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -165644,8 +165901,8 @@
           "port": 1224
         }
       ],
-      "score": 631710,
-      "speed_bps": 96699953,
+      "score": 625292,
+      "speed_bps": 95699502,
       "tcp_probe": {
         "checked_at": "2026-12-06T21:28:16.180Z",
         "connect_ms": null,
@@ -165665,8 +165922,8 @@
         "checked_at": "2026-12-07T22:19:52.315Z",
         "config_sha256": "6073157b08e77a5d21cca7f354df98368be7f76488e390cb240f5c96414d3fd4",
         "connect_ms": null,
-        "consecutive_failures": 1,
-        "failure_round": 41589,
+        "consecutive_failures": 0,
+        "failure_round": null,
         "https_ms": null,
         "last_success_at": "2026-12-07T10:49:00.468Z",
         "probe_source": "render_warp",
@@ -166050,7 +166307,7 @@
       "hostname": "public-vpn-105",
       "id": "v1:77029b2ef32964093d13bee34b0946514a4dec561598d0ae2f2965c4f7a62b54",
       "ip": "219.100.37.85",
-      "last_seen_at": "2026-12-08T04:59:44.834Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:27.672Z",
@@ -166069,11 +166326,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 141,
+      "num_vpn_sessions": 144,
       "openvpn_config_bytes": 10005,
       "openvpn_config_sha256": "236e84e767876e6516f64764b25375b4c6612d514970109c4ed3f107f87218e1",
       "ping_ms": 9,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -166081,7 +166338,7 @@
           "port": 443
         }
       ],
-      "score": 1508566,
+      "score": 2270789,
       "speed_bps": 820571224,
       "tcp_probe": {
         "checked_at": "2026-12-07T09:24:32.769Z",
@@ -168776,7 +169033,7 @@
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "4c6c88cb1c5c3952e06d457c3c2ba558ab2130e0ddac02e26b8299c8887cb06b",
       "ping_ms": 23,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -170242,7 +170499,7 @@
       "hostname": "public-vpn-196",
       "id": "v1:79d0e9588525b763341eebb75308e4ebe1c57b6f41a9e7a51b9ef21d9d1768cd",
       "ip": "219.100.37.194",
-      "last_seen_at": "2026-12-08T00:59:53.096Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:30.032Z",
@@ -170261,11 +170518,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 105,
+      "num_vpn_sessions": 92,
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "aa886a6e224e1a91a03b8fdac2b212a7f50f5f7e5f3a41d8cb7810ee5adae4ba",
-      "ping_ms": 31,
-      "present_in_latest_source": false,
+      "ping_ms": 8,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -170273,8 +170530,8 @@
           "port": 443
         }
       ],
-      "score": 2359763,
-      "speed_bps": 455044572,
+      "score": 2473235,
+      "speed_bps": 454943547,
       "tcp_probe": {
         "checked_at": "2026-12-07T06:59:30.462Z",
         "connect_ms": 245,
@@ -171538,7 +171795,7 @@
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "8e5289469b057f8380eb5a5321569edb212c570e5b540bfe5879be29e4e8cc4e",
       "ping_ms": 31,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -171754,7 +172011,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "c60d92fb693822824f48e2ab281cd9855f7bb27bc0d5ae83023cb52776ca1712",
       "ping_ms": 29,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -173161,6 +173418,46 @@
         "protocol": "tcp",
         "stage": "openvpn",
         "status": "failed"
+      }
+    },
+    {
+      "config": {
+        "bytes": 13558,
+        "path": "pool/configs/28576afcf3a32e94e1027dc7af174a64c38ec2726ed8a0c21348e5d3319a0db7.json",
+        "sha256": "906fd1f1be01bc93e2478b535dc82e6da41d9afda497814aa85052ea984eae5d"
+      },
+      "country_code": "VN",
+      "country_name": "Viet Nam",
+      "first_seen_at": "2026-12-08T06:29:51.594Z",
+      "hostname": "vpn665155582",
+      "id": "v1:7bc6d4d3ec753ccbb542696a0c898acbe6feb7f26aca627e9749613ead58767b",
+      "ip": "1.52.222.42",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
+      "num_vpn_sessions": 29,
+      "openvpn_config_bytes": 10004,
+      "openvpn_config_sha256": "28576afcf3a32e94e1027dc7af174a64c38ec2726ed8a0c21348e5d3319a0db7",
+      "ping_ms": 19,
+      "present_in_latest_source": true,
+      "probe_reason": "tcp",
+      "probe_targets": [
+        {
+          "ip": "1.52.222.42",
+          "port": 1337
+        }
+      ],
+      "score": 1289415,
+      "speed_bps": 141273528,
+      "tcp_probe": {
+        "checked_at": null,
+        "connect_ms": null,
+        "connected_endpoint": null,
+        "consecutive_failures": 0,
+        "last_failure_round": null,
+        "last_success_at": null,
+        "probe_source": "cloudflare_workers",
+        "round": null,
+        "status": "unknown",
+        "worker_id": null
       }
     },
     {
@@ -174670,7 +174967,7 @@
       "hostname": "vpn890195596",
       "id": "v1:7d7327a302fcb766c42f9f1f41d7806df043f5be608cb5e4dad8f4dc26bc92e7",
       "ip": "113.156.134.59",
-      "last_seen_at": "2026-12-04T12:30:06.635Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:38.703Z",
@@ -174689,11 +174986,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 52,
+      "num_vpn_sessions": 30,
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "da86f5eb2773a0ac6f073430ec5fdc7c115b6ce306e5abd403879aa67b204d9f",
       "ping_ms": 3,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -174701,8 +174998,8 @@
           "port": 1696
         }
       ],
-      "score": 642310,
-      "speed_bps": 794956753,
+      "score": 630475,
+      "speed_bps": 594781729,
       "tcp_probe": {
         "checked_at": "2026-12-07T07:49:28.622Z",
         "connect_ms": 245,
@@ -175242,6 +175539,46 @@
         "protocol": "tcp",
         "stage": "openvpn",
         "status": "failed"
+      }
+    },
+    {
+      "config": {
+        "bytes": 13558,
+        "path": "pool/configs/1c1b65814da6bac6e851f2d4634d788d0fcc04b6951ac822b4dc33da7eee68f5.json",
+        "sha256": "a36fa91b87b8ec6ec116a393dfe12ee3ae78b9d1c8021b874e387f9ac27c8b21"
+      },
+      "country_code": "VN",
+      "country_name": "Viet Nam",
+      "first_seen_at": "2026-12-08T06:29:51.594Z",
+      "hostname": "vpn516642203",
+      "id": "v1:7dd1fd85ee85d6858fa6387353d36010bac89dd8ad165096eabd75fc9e9d8d39",
+      "ip": "1.52.222.42",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
+      "num_vpn_sessions": 20,
+      "openvpn_config_bytes": 10004,
+      "openvpn_config_sha256": "1c1b65814da6bac6e851f2d4634d788d0fcc04b6951ac822b4dc33da7eee68f5",
+      "ping_ms": 19,
+      "present_in_latest_source": true,
+      "probe_reason": "tcp",
+      "probe_targets": [
+        {
+          "ip": "1.52.222.42",
+          "port": 1548
+        }
+      ],
+      "score": 825930,
+      "speed_bps": 62498949,
+      "tcp_probe": {
+        "checked_at": null,
+        "connect_ms": null,
+        "connected_endpoint": null,
+        "consecutive_failures": 0,
+        "last_failure_round": null,
+        "last_success_at": null,
+        "probe_source": "cloudflare_workers",
+        "round": null,
+        "status": "unknown",
+        "worker_id": null
       }
     },
     {
@@ -176854,7 +177191,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "4028f5c4097d35e0286101dba6a7c369c228534b1e2823df0b72f3d1a299de85",
       "ping_ms": 5,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "udp",
       "probe_targets": [],
       "score": 586991,
@@ -179281,7 +179618,7 @@
       "hostname": "vpn632661781",
       "id": "v1:80e0801b963509c03c2ec2f9b01f35f91de18a1f69f195561c1236d3018bacc1",
       "ip": "126.110.75.168",
-      "last_seen_at": "2026-12-07T04:29:36.494Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:27.175Z",
@@ -179300,11 +179637,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 82,
+      "num_vpn_sessions": 40,
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "1eb0f088ab73ce3bbf97685565bab5302fab28c5171e82db4a57928dc8fa7044",
       "ping_ms": 9,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -179312,8 +179649,8 @@
           "port": 1611
         }
       ],
-      "score": 916179,
-      "speed_bps": 262446508,
+      "score": 1005241,
+      "speed_bps": 229127512,
       "tcp_probe": {
         "checked_at": "2026-12-07T01:09:39.985Z",
         "connect_ms": 245,
@@ -185151,7 +185488,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "8f86786dfa06cd8a7dfe2f4767178a4405b5d7812480b8590b5bbee5c6b74ec6",
       "ping_ms": 18,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -186733,7 +187070,7 @@
       "hostname": "vpn459755685",
       "id": "v1:86801cfd64d34d6b9952edac5a9c46b03667ff16648ecbb23027bd7d3ecd500a",
       "ip": "180.43.107.71",
-      "last_seen_at": "2026-12-07T04:29:36.494Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:41.908Z",
@@ -186752,15 +187089,15 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 10
       },
-      "num_vpn_sessions": 8,
+      "num_vpn_sessions": 21,
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "e469cf0166b1435e792131d5128e09248b8adddcf43d4d4cdad42111f7705988",
-      "ping_ms": 3,
-      "present_in_latest_source": false,
+      "ping_ms": 5,
+      "present_in_latest_source": true,
       "probe_reason": "udp",
       "probe_targets": [],
-      "score": 628334,
-      "speed_bps": 87874859,
+      "score": 636878,
+      "speed_bps": 77003134,
       "tcp_probe": {
         "checked_at": null,
         "connect_ms": null,
@@ -190971,7 +191308,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "8afb5fa43983856801e1bc734e951f6f6b2d1fd50f7422748a2b94a91d124222",
       "ping_ms": 32,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -191549,7 +191886,7 @@
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "b6caae56e447e70586428ede76a112ce3e65e70441f2d8ec27b4e6408ca555b7",
       "ping_ms": 35,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -192033,7 +192370,7 @@
       "openvpn_config_bytes": 10005,
       "openvpn_config_sha256": "f733c3a46f0f7f81bc703c62b67ce81f907a5c2233369698b6c9fad163ea21c4",
       "ping_ms": 6,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "udp",
       "probe_targets": [],
       "score": 696756,
@@ -193610,7 +193947,7 @@
       "openvpn_config_bytes": 10004,
       "openvpn_config_sha256": "2016998ac10a33dbf80c8976944629df6ae4817bb49c10403241956978252fb5",
       "ping_ms": 35,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -193885,7 +194222,7 @@
       "hostname": "vpn202156851",
       "id": "v1:8d79358a029d3e03007acf17ecc20eef94dbfb2f4ebe6b74447db9570a2cefa0",
       "ip": "222.114.112.189",
-      "last_seen_at": "2026-12-08T04:59:44.834Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:31.208Z",
@@ -193904,11 +194241,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 19,
+      "num_vpn_sessions": 27,
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "87baec824c11eb7988fdf6db56362911c3d8249ab2e43559221c200df4e4fa6d",
       "ping_ms": 30,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -193916,7 +194253,7 @@
           "port": 1635
         }
       ],
-      "score": 765132,
+      "score": 772995,
       "speed_bps": 235566456,
       "tcp_probe": {
         "checked_at": "2026-12-07T05:57:32.496Z",
@@ -196402,7 +196739,7 @@
       "openvpn_config_bytes": 10009,
       "openvpn_config_sha256": "d270e2aea1852d08aaa728a77fe27620ca0fbd11205ea2984195bff8d3a8d67e",
       "ping_ms": 2,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "udp",
       "probe_targets": [],
       "score": 681942,
@@ -198056,7 +198393,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "27e4ffc0367aa468eab69531728df9690ec35946d577dfebe81d0d6b51a861b1",
       "ping_ms": 16,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -201274,7 +201611,7 @@
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "5f43dcba5818842cf1cb118386d4b2974586d8f9b99e4c04a0e3af21ba3ac159",
       "ping_ms": 33,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -201793,7 +202130,7 @@
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "a92757784f8cfdb0f993edc6dec283c2bd06868f2bd9ab2ca2ddf2af7572c2b6",
       "ping_ms": 62,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -203563,7 +203900,7 @@
       "hostname": "vpn271901051",
       "id": "v1:94093e41acb23137b1df15c5aab242e241ea2bf9e73da3b66159e98ed65fcaa7",
       "ip": "121.142.148.62",
-      "last_seen_at": "2026-12-07T03:29:27.010Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:33.302Z",
@@ -203582,11 +203919,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 119,
+      "num_vpn_sessions": 111,
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "ebb9c152e758fb048d142fdb2ea2f1132cbb84c04d4470654fa4c038cae8e3d0",
-      "ping_ms": 26,
-      "present_in_latest_source": false,
+      "ping_ms": 28,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -203594,8 +203931,8 @@
           "port": 995
         }
       ],
-      "score": 1464744,
-      "speed_bps": 86908612,
+      "score": 1467880,
+      "speed_bps": 87926020,
       "tcp_probe": {
         "checked_at": "2026-12-07T02:22:28.886Z",
         "connect_ms": 218,
@@ -203618,8 +203955,8 @@
         "checked_at": "2026-12-07T22:16:24.717Z",
         "config_sha256": "ebb9c152e758fb048d142fdb2ea2f1132cbb84c04d4470654fa4c038cae8e3d0",
         "connect_ms": null,
-        "consecutive_failures": 1,
-        "failure_round": 41589,
+        "consecutive_failures": 0,
+        "failure_round": null,
         "https_ms": null,
         "last_success_at": "2026-12-07T10:46:05.179Z",
         "probe_source": "render_warp",
@@ -204369,7 +204706,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "0ceede4b57951538f09349a318407e93c10012c9ec84fe6ba609e964e18da518",
       "ping_ms": 27,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -205764,7 +206101,7 @@
       "openvpn_config_bytes": 10005,
       "openvpn_config_sha256": "68b1182fd174a6627d69c28c3a32f404f6fce0685975c779903f98bec1dafde6",
       "ping_ms": 33,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -206032,7 +206369,7 @@
       "hostname": "snmarron",
       "id": "v1:962cc5c50b3816bff32f2f12e62b9b8ab4318b9911e96b568d3ab1b11ff1f110",
       "ip": "45.152.19.83",
-      "last_seen_at": "2026-12-08T04:59:44.834Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:35.575Z",
@@ -206051,11 +206388,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 35,
+      "num_vpn_sessions": 33,
       "openvpn_config_bytes": 10004,
       "openvpn_config_sha256": "ad7931f8c9095b75667beed0dda2ce95d7e1fb0ea6455c72abfe106c3f1c1459",
       "ping_ms": 15,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -206063,8 +206400,8 @@
           "port": 992
         }
       ],
-      "score": 1286726,
-      "speed_bps": 193765358,
+      "score": 1293079,
+      "speed_bps": 152231635,
       "tcp_probe": {
         "checked_at": "2026-12-06T17:28:16.332Z",
         "connect_ms": 28,
@@ -210376,7 +210713,7 @@
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "1dc8abd1bc7bef41cb12842bd31769f8096219bcb04129518281d25ea9d6054c",
       "ping_ms": 12,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -212255,7 +212592,7 @@
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "14861f0eefb351ed9a218bac5288880ab51b13388802ca94e872de032faedfec",
       "ping_ms": 12,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "udp",
       "probe_targets": [],
       "score": 609189,
@@ -213242,7 +213579,7 @@
       "hostname": "vpn813516587",
       "id": "v1:9bf8738c2d12d7d0fd10b09755404e976b37df39e1291dac7777ffbe8a756b92",
       "ip": "123.48.124.169",
-      "last_seen_at": "2026-12-08T02:29:51.379Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:39.096Z",
@@ -213261,11 +213598,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 105,
+      "num_vpn_sessions": 108,
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "7494ebdafb24404453cbe0e072fffcf7e046f89529544516ad753ede4524bae0",
-      "ping_ms": 8,
-      "present_in_latest_source": false,
+      "ping_ms": 9,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -213273,8 +213610,8 @@
           "port": 1534
         }
       ],
-      "score": 1568431,
-      "speed_bps": 864948257,
+      "score": 1563361,
+      "speed_bps": 839717721,
       "tcp_probe": {
         "checked_at": "2026-12-06T19:05:11.580Z",
         "connect_ms": 251,
@@ -214096,6 +214433,46 @@
     {
       "config": {
         "bytes": 13562,
+        "path": "pool/configs/8bb1e1d67ef184caefbc7c1faab65e826a80588433040cbd45f173441511e0d5.json",
+        "sha256": "6ea00a90fd93270c837f1d67373f302c017d6d4b5e90a1d80869d1a043b7a4b0"
+      },
+      "country_code": "KR",
+      "country_name": "Korea Republic of",
+      "first_seen_at": "2026-12-08T06:29:51.594Z",
+      "hostname": "vpn201053993",
+      "id": "v1:9c5ada228597a945dcc1948e3edeeb8bca365b7a338af4e4b60f5e030df4ad96",
+      "ip": "121.161.33.240",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
+      "num_vpn_sessions": 54,
+      "openvpn_config_bytes": 10007,
+      "openvpn_config_sha256": "8bb1e1d67ef184caefbc7c1faab65e826a80588433040cbd45f173441511e0d5",
+      "ping_ms": 29,
+      "present_in_latest_source": true,
+      "probe_reason": "tcp",
+      "probe_targets": [
+        {
+          "ip": "121.161.33.240",
+          "port": 1386
+        }
+      ],
+      "score": 642014,
+      "speed_bps": 31881374,
+      "tcp_probe": {
+        "checked_at": null,
+        "connect_ms": null,
+        "connected_endpoint": null,
+        "consecutive_failures": 0,
+        "last_failure_round": null,
+        "last_success_at": null,
+        "probe_source": "cloudflare_workers",
+        "round": null,
+        "status": "unknown",
+        "worker_id": null
+      }
+    },
+    {
+      "config": {
+        "bytes": 13562,
         "path": "pool/configs/82462f076166abe28d538fe80244b8791d9f2c9dfa3cc59a0a20a4de8caf44c5.json",
         "sha256": "97cd48476c10728bd7ad7d23c2426ab9c5d551a4adb26ab50a0f451d154a398c"
       },
@@ -214331,12 +214708,12 @@
       "hostname": "vpn838900526",
       "id": "v1:9c9aa570ad01bf61859e61d3ec42f31bc85cab971ebdf3e159caf048c16f8f29",
       "ip": "211.204.109.121",
-      "last_seen_at": "2026-12-07T15:29:44.893Z",
-      "num_vpn_sessions": 21,
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
+      "num_vpn_sessions": 16,
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "936f3b4c83240b8c604c39a81d16576e9cd0e86ae885079a244996b0058b6c64",
-      "ping_ms": 37,
-      "present_in_latest_source": false,
+      "ping_ms": 31,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -214344,7 +214721,7 @@
           "port": 995
         }
       ],
-      "score": 555957,
+      "score": 580052,
       "speed_bps": 96380196,
       "tcp_probe": {
         "checked_at": null,
@@ -214930,7 +215307,7 @@
       "hostname": "vpn381476084",
       "id": "v1:9d494d5e1e1cdf6aef5cd0f2b5385b4f8f89c615af5ea6405b553410f61f1b04",
       "ip": "42.117.149.98",
-      "last_seen_at": "2026-12-07T10:11:47.807Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:49.401Z",
@@ -214949,15 +215326,15 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 8
       },
-      "num_vpn_sessions": 92,
+      "num_vpn_sessions": 84,
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "3a57a10bc1b1d8218af9f7dea376cc83faed54eb13a0bcb3a561d8945eb1a852",
-      "ping_ms": 27,
-      "present_in_latest_source": false,
+      "ping_ms": 26,
+      "present_in_latest_source": true,
       "probe_reason": "udp",
       "probe_targets": [],
-      "score": 927981,
-      "speed_bps": 729120888,
+      "score": 1045211,
+      "speed_bps": 575954876,
       "tcp_probe": {
         "checked_at": null,
         "connect_ms": null,
@@ -215427,7 +215804,7 @@
       "openvpn_config_bytes": 10004,
       "openvpn_config_sha256": "1e0096e2f11b6287415c4d1d43bdaa513039e18fcc1f2408991620a956a429f7",
       "ping_ms": 5,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "udp",
       "probe_targets": [],
       "score": 686830,
@@ -215806,12 +216183,12 @@
       "hostname": "vpn556509387",
       "id": "v1:9e554d4faea0db5050281c6dab353d365e37b0fa79c397ee31a7bc9ea7886b81",
       "ip": "216.153.126.191",
-      "last_seen_at": "2026-12-08T04:59:44.834Z",
-      "num_vpn_sessions": 2,
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
+      "num_vpn_sessions": 17,
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "06eac8e54d8054ce4c74b785734cd2a2fc863faf24ce0fd549fb4d0ead7820fa",
       "ping_ms": 3,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -215819,7 +216196,7 @@
           "port": 1412
         }
       ],
-      "score": 689921,
+      "score": 700855,
       "speed_bps": 193000676,
       "tcp_probe": {
         "checked_at": null,
@@ -217281,7 +217658,7 @@
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "5a86496e95ba978cbc221f6d63af2fbb5ef934196d7ce255492a9f4d3aef6b83",
       "ping_ms": 31,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -219025,6 +219402,41 @@
     },
     {
       "config": {
+        "bytes": 13562,
+        "path": "pool/configs/ca2987aa0ac3d463dae7c186e274f4ecd87872247a5b61d48425b0dfe6b0823b.json",
+        "sha256": "1e46e3d9106e3881374a27267defc2a37172a8ad058a52690e5990840b553194"
+      },
+      "country_code": "IN",
+      "country_name": "India",
+      "first_seen_at": "2026-12-08T06:29:51.594Z",
+      "hostname": "vpn185703715",
+      "id": "v1:a091d544b6be6225e4b23f2752b179367253d98929692265f0d53f28339de525",
+      "ip": "49.205.103.241",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
+      "num_vpn_sessions": 0,
+      "openvpn_config_bytes": 10008,
+      "openvpn_config_sha256": "ca2987aa0ac3d463dae7c186e274f4ecd87872247a5b61d48425b0dfe6b0823b",
+      "ping_ms": 10,
+      "present_in_latest_source": true,
+      "probe_reason": "udp",
+      "probe_targets": [],
+      "score": 785268,
+      "speed_bps": 42597508,
+      "tcp_probe": {
+        "checked_at": null,
+        "connect_ms": null,
+        "connected_endpoint": null,
+        "consecutive_failures": 0,
+        "last_failure_round": null,
+        "last_success_at": null,
+        "probe_source": "cloudflare_workers",
+        "round": null,
+        "status": "not_applicable",
+        "worker_id": null
+      }
+    },
+    {
+      "config": {
         "bytes": 13558,
         "path": "pool/configs/a13bf13051233af40490a5594b98b04cc084fc84d6def04306836568cbb6572e.json",
         "sha256": "39e89dbbd57fcd2ace24494bbae967df4b6d2736d4cf2d2111d5d5f41db08103"
@@ -219168,6 +219580,41 @@
         "protocol": "tcp",
         "stage": "openvpn",
         "status": "failed"
+      }
+    },
+    {
+      "config": {
+        "bytes": 13562,
+        "path": "pool/configs/33a776538bb2148963d8875b5520d0be57fb966d6247eb2a15a9e5f78579c48e.json",
+        "sha256": "2e8b6138591ba50ef3d5a01014f2b29ee944cb5ba9c248bd762eb84e17cd90ec"
+      },
+      "country_code": "JP",
+      "country_name": "Japan",
+      "first_seen_at": "2026-12-08T06:29:51.594Z",
+      "hostname": "vpn551800667",
+      "id": "v1:a0b5f236d54c241576a4cce9a215cc18bff1f63065e8f95e456859c6d00cfb61",
+      "ip": "138.64.102.147",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
+      "num_vpn_sessions": 50,
+      "openvpn_config_bytes": 10008,
+      "openvpn_config_sha256": "33a776538bb2148963d8875b5520d0be57fb966d6247eb2a15a9e5f78579c48e",
+      "ping_ms": 5,
+      "present_in_latest_source": true,
+      "probe_reason": "udp",
+      "probe_targets": [],
+      "score": 651953,
+      "speed_bps": 6720861206,
+      "tcp_probe": {
+        "checked_at": null,
+        "connect_ms": null,
+        "connected_endpoint": null,
+        "consecutive_failures": 0,
+        "last_failure_round": null,
+        "last_success_at": null,
+        "probe_source": "cloudflare_workers",
+        "round": null,
+        "status": "not_applicable",
+        "worker_id": null
       }
     },
     {
@@ -220262,7 +220709,7 @@
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "7c4a56b045b3f2e2fb564eff08b39f79951bf2d7ea9336701df5c1b2ad4b2f2a",
       "ping_ms": 13,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -223559,7 +224006,7 @@
       "hostname": "public-vpn-198",
       "id": "v1:a3521b0c8da60302cf27753858960428254d7a08a72310f886d133357a8721c7",
       "ip": "219.100.37.178",
-      "last_seen_at": "2026-12-08T00:59:53.096Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:40.822Z",
@@ -223578,11 +224025,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 191,
+      "num_vpn_sessions": 189,
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "b2bcfa87f04d3462891728cf73dbbebabf0f5d746db825e77559fc01ad4e9a8c",
-      "ping_ms": 14,
-      "present_in_latest_source": false,
+      "ping_ms": 19,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -223591,7 +224038,7 @@
         }
       ],
       "score": 2586353,
-      "speed_bps": 1179710421,
+      "speed_bps": 1063860333,
       "tcp_probe": {
         "checked_at": "2026-12-06T21:25:12.083Z",
         "connect_ms": 253,
@@ -223834,7 +224281,7 @@
       "hostname": "public-vpn-81",
       "id": "v1:a381958b03d9fb786963541d8b8faf95d8ff8e2843503c8e2a2cb8e9a4454dac",
       "ip": "219.100.37.28",
-      "last_seen_at": "2026-12-08T04:59:44.834Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:41.724Z",
@@ -223853,11 +224300,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 105,
+      "num_vpn_sessions": 110,
       "openvpn_config_bytes": 10005,
       "openvpn_config_sha256": "eca5a971cb45ef42f514ef869a97993543214f7a2ca45642617acdcd126d1cd7",
       "ping_ms": 9,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -223865,7 +224312,7 @@
           "port": 443
         }
       ],
-      "score": 2320872,
+      "score": 1900311,
       "speed_bps": 264795714,
       "tcp_probe": {
         "checked_at": "2026-12-06T21:00:14.762Z",
@@ -224283,7 +224730,7 @@
       "hostname": "vpn464858989",
       "id": "v1:a3de1996b753fee05cadb9e22b984ba3cccb4a835a5dc6e53f8127927c400790",
       "ip": "171.236.243.21",
-      "last_seen_at": "2026-12-07T07:29:30.471Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:44.810Z",
@@ -224302,11 +224749,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 19,
+      "num_vpn_sessions": 20,
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "dc51fa17ce929f9ea1ef0532f23992770c4190ea3a6f2a995304f29d7519e1b3",
-      "ping_ms": 27,
-      "present_in_latest_source": false,
+      "ping_ms": 28,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -224314,8 +224761,8 @@
           "port": 995
         }
       ],
-      "score": 636405,
-      "speed_bps": 214359433,
+      "score": 610563,
+      "speed_bps": 238313429,
       "tcp_probe": {
         "checked_at": "2026-12-06T21:10:25.569Z",
         "connect_ms": null,
@@ -224335,8 +224782,8 @@
         "checked_at": "2026-12-07T22:49:02.451Z",
         "config_sha256": "dc51fa17ce929f9ea1ef0532f23992770c4190ea3a6f2a995304f29d7519e1b3",
         "connect_ms": null,
-        "consecutive_failures": 2,
-        "failure_round": 41589,
+        "consecutive_failures": 0,
+        "failure_round": null,
         "https_ms": null,
         "probe_source": "render_warp",
         "protocol": "tcp",
@@ -227196,6 +227643,41 @@
     {
       "config": {
         "bytes": 13562,
+        "path": "pool/configs/6bdad77083d46e21a73af46673d8c2363393d31aa8ad5989222b2a08ad32ae3c.json",
+        "sha256": "7b58101cfb7d76a71c4147daa8171fc8dcad2797d413634085c2e5e1dc5f589d"
+      },
+      "country_code": "TH",
+      "country_name": "Thailand",
+      "first_seen_at": "2026-12-08T06:29:51.594Z",
+      "hostname": "vpn825599351",
+      "id": "v1:a62e2eb78ba72e3362684ee46ef3e60600bfe92815017cca73de6ec99597a102",
+      "ip": "183.88.75.180",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
+      "num_vpn_sessions": 57,
+      "openvpn_config_bytes": 10006,
+      "openvpn_config_sha256": "6bdad77083d46e21a73af46673d8c2363393d31aa8ad5989222b2a08ad32ae3c",
+      "ping_ms": 9,
+      "present_in_latest_source": true,
+      "probe_reason": "udp",
+      "probe_targets": [],
+      "score": 644559,
+      "speed_bps": 83227936,
+      "tcp_probe": {
+        "checked_at": null,
+        "connect_ms": null,
+        "connected_endpoint": null,
+        "consecutive_failures": 0,
+        "last_failure_round": null,
+        "last_success_at": null,
+        "probe_source": "cloudflare_workers",
+        "round": null,
+        "status": "not_applicable",
+        "worker_id": null
+      }
+    },
+    {
+      "config": {
+        "bytes": 13562,
         "path": "pool/configs/87aaf8a4a71278c0f12a62e4d332ce8b17f44a3fe87e8d96a5521d2e623016e5.json",
         "sha256": "000eec38229f0cb5539d082198fc982b98bc70413ee86593bfcb91023bf8dff3"
       },
@@ -229161,7 +229643,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "f02d9bb97eb52b25a9ab0e08ef81bc4e4b11031e688935db3120fe02f097dbf5",
       "ping_ms": 32,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -229588,7 +230070,7 @@
       "openvpn_config_bytes": 10004,
       "openvpn_config_sha256": "fa82ed735cfe25a9d41df0f04d05f4ce4a28f8e4fd01d64822c6f5dd12573956",
       "ping_ms": 19,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "udp",
       "probe_targets": [],
       "score": 617523,
@@ -231729,7 +232211,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "c7cf439bd136132f66baef1cd2459c1397d5749c6a4d175a6242855570df5c2a",
       "ping_ms": 5,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -232616,7 +233098,7 @@
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "6cc41fac560dbf3b9377087d50f9140b54023d35fb8d1321f422a50c4802df02",
       "ping_ms": 48,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -233917,7 +234399,7 @@
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "0ae2af5c903ddcd92ceea43897c142f3cd3363262f344f3267965cc04cb98517",
       "ping_ms": 4,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "udp",
       "probe_targets": [],
       "score": 1490978,
@@ -234679,7 +235161,7 @@
       "hostname": "vpn679853140",
       "id": "v1:abf351107a7fb4c3d3db5d3f709d8db6355761f991ad4dc2e117e220ad7daee5",
       "ip": "112.186.140.145",
-      "last_seen_at": "2026-12-07T10:11:47.807Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:38.353Z",
@@ -234698,11 +235180,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 57,
+      "num_vpn_sessions": 77,
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "c1976ee1717c13264f840208a121b1c7e19e4d00ba4b209b086d07e1d3fe0fff",
       "ping_ms": 30,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -234710,8 +235192,8 @@
           "port": 995
         }
       ],
-      "score": 1379540,
-      "speed_bps": 24432494,
+      "score": 1466639,
+      "speed_bps": 30944717,
       "tcp_probe": {
         "checked_at": "2026-12-07T01:37:27.559Z",
         "connect_ms": 241,
@@ -239238,7 +239720,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "4f87537f5414f2a2f5f57fca56d27421696b0eacb597430b0d2ca8aa01ff67ea",
       "ping_ms": 123,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -240620,7 +241102,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "443d51aaa1f100589fda2ab5a560d85de90ee768c936de53ad8dac96519f11c1",
       "ping_ms": 30,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -245423,7 +245905,7 @@
       "hostname": "vpn156555613",
       "id": "v1:b40406360128e8c1884b855a5fca6ee2ef29df3852e6849eca41d85e2ee995ef",
       "ip": "106.156.229.156",
-      "last_seen_at": "2026-12-07T17:29:47.041Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:43.592Z",
@@ -245442,11 +245924,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 78,
+      "num_vpn_sessions": 82,
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "d0260b6a8978ae0fddae8174b3e2430a44273badd45935895cd3ecd85c21b797",
-      "ping_ms": 11,
-      "present_in_latest_source": false,
+      "ping_ms": 10,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -245454,8 +245936,8 @@
           "port": 1386
         }
       ],
-      "score": 1312420,
-      "speed_bps": 416396193,
+      "score": 1389305,
+      "speed_bps": 415112321,
       "tcp_probe": {
         "checked_at": "2026-12-06T19:08:17.716Z",
         "connect_ms": 259,
@@ -245478,8 +245960,8 @@
         "checked_at": "2026-12-08T02:17:40.999Z",
         "config_sha256": "d0260b6a8978ae0fddae8174b3e2430a44273badd45935895cd3ecd85c21b797",
         "connect_ms": null,
-        "consecutive_failures": 1,
-        "failure_round": 41590,
+        "consecutive_failures": 0,
+        "failure_round": null,
         "https_ms": null,
         "probe_source": "render_warp",
         "protocol": "tcp",
@@ -245891,16 +246373,16 @@
       "hostname": "vpn984448539",
       "id": "v1:b440fd92351a60db994f1cae37930d6b8d3d94d3717bb9b13a5d060ff1dacfc1",
       "ip": "27.130.212.173",
-      "last_seen_at": "2026-12-07T21:00:09.858Z",
-      "num_vpn_sessions": 21,
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
+      "num_vpn_sessions": 48,
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "bd7c1782646001c6ce87bd98aeb41c61489ced12441ced267d6d90d9b632cfbf",
-      "ping_ms": 5,
-      "present_in_latest_source": false,
+      "ping_ms": 4,
+      "present_in_latest_source": true,
       "probe_reason": "udp",
       "probe_targets": [],
-      "score": 790321,
-      "speed_bps": 283757574,
+      "score": 864996,
+      "speed_bps": 291824136,
       "tcp_probe": {
         "checked_at": null,
         "connect_ms": null,
@@ -246508,7 +246990,7 @@
       "hostname": "vpn614799280",
       "id": "v1:b4bedf54767afd94c80536745ba2995f2fabbe88f2cd8945bfd3c51ef0b3d977",
       "ip": "122.145.80.164",
-      "last_seen_at": "2026-12-08T03:59:49.211Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:50.069Z",
@@ -246531,7 +247013,7 @@
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "455f62fc12cd25f91b7035ced3a7bc902b70bc8c690691f10c40cf9a0a6ef54e",
       "ping_ms": 9,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -246539,8 +247021,8 @@
           "port": 1414
         }
       ],
-      "score": 594444,
-      "speed_bps": 270864438,
+      "score": 601435,
+      "speed_bps": 603974526,
       "tcp_probe": {
         "checked_at": null,
         "connect_ms": null,
@@ -247727,7 +248209,7 @@
       "hostname": "vpn247592511",
       "id": "v1:b56ed4ab14fc32078e4e0b12a39351e3d29db5bf170d0d5af21f7ec2946886c9",
       "ip": "125.139.176.169",
-      "last_seen_at": "2026-12-08T06:27:55.287Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:44.595Z",
@@ -247758,7 +248240,7 @@
           "port": 995
         }
       ],
-      "score": 1365057,
+      "score": 1358839,
       "speed_bps": 64278552,
       "tcp_probe": {
         "checked_at": "2026-12-07T06:59:30.462Z",
@@ -249824,7 +250306,7 @@
       "openvpn_config_bytes": 10005,
       "openvpn_config_sha256": "d56687769c211ee655097e6ac353e6d1b729dfb64793d5754fc749f301148051",
       "ping_ms": 15,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -256833,7 +257315,7 @@
       "hostname": "public-vpn-219",
       "id": "v1:be88fe2128fb45674b72461ce566332183860b819e311f65ecbfbcc08ed25e47",
       "ip": "219.100.37.206",
-      "last_seen_at": "2026-12-08T05:29:48.068Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:49.832Z",
@@ -256852,11 +257334,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 196,
+      "num_vpn_sessions": 203,
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "e5f3f27985ef449e12951773645ff128974a1afba206e8dea22e3f48cd9363f5",
       "ping_ms": 22,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -256864,7 +257346,7 @@
           "port": 443
         }
       ],
-      "score": 2245188,
+      "score": 1706958,
       "speed_bps": 355612743,
       "tcp_probe": {
         "checked_at": "2026-12-06T22:58:10.298Z",
@@ -258294,7 +258776,7 @@
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "32905aa5b2c366cd588ecf27acfdcd7ba2bb0f41b2154d4f893d53b6e1015ce7",
       "ping_ms": 4,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -258366,7 +258848,7 @@
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "845266be0d328b5883e0de46448bf327c3a8e3c286ab94f65c491c371adf6c5b",
       "ping_ms": 27,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -260182,7 +260664,7 @@
       "hostname": "vpn221668572",
       "id": "v1:c132d969a231ebaa2465eabecd159311a4a6e9a8cb9f2628213df7a92770bae3",
       "ip": "58.233.80.160",
-      "last_seen_at": "2026-12-08T06:27:55.287Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:44.480Z",
@@ -260201,7 +260683,7 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 64,
+      "num_vpn_sessions": 56,
       "openvpn_config_bytes": 10005,
       "openvpn_config_sha256": "f09ac7cf79c70700811a59d85f28bb5ab4d4c059377af3b315fc7391cc1e4c21",
       "ping_ms": 32,
@@ -260213,7 +260695,7 @@
           "port": 995
         }
       ],
-      "score": 622350,
+      "score": 624560,
       "speed_bps": 420085508,
       "tcp_probe": {
         "checked_at": "2026-12-06T23:00:10.284Z",
@@ -261256,7 +261738,7 @@
       "hostname": "vpn122916437",
       "id": "v1:c1fae1b8f27a3f982bc8ec40cc4a59251ed64d2f1a1a9dfa1fdd99f74e753683",
       "ip": "123.48.124.169",
-      "last_seen_at": "2026-12-08T02:29:51.379Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:42.180Z",
@@ -261275,11 +261757,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 41,
+      "num_vpn_sessions": 83,
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "3b9e8690282728c9574f03eaaa5ec6f7acdbd8d7359f63633f1a2ccf6d8972fe",
       "ping_ms": 9,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -261287,8 +261769,8 @@
           "port": 1558
         }
       ],
-      "score": 1532396,
-      "speed_bps": 840520894,
+      "score": 1568330,
+      "speed_bps": 752480448,
       "tcp_probe": {
         "checked_at": "2026-12-07T02:54:35.684Z",
         "connect_ms": 246,
@@ -262200,7 +262682,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "4bb9afbf8720cb8831334ee08a751cf534179aab11da3819ad1d90e4ec225a95",
       "ping_ms": 26,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -265326,7 +265808,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "cc21dc4711894078d2cad48aca3325a02debe0f7e288f78e9b15138c8704f21e",
       "ping_ms": 19,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -266860,7 +267342,7 @@
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "0233f47ab7e13105d12679379579e519864c293f0995223182b89ab00b198802",
       "ping_ms": 3,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -267682,7 +268164,7 @@
       "hostname": "public-vpn-235",
       "id": "v1:c5b0930da6df0ce83620203bc73ee4c6189de0ed80401dadec94411e682bc4f6",
       "ip": "219.100.37.171",
-      "last_seen_at": "2026-12-08T02:29:51.379Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:41.487Z",
@@ -267701,11 +268183,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 70,
+      "num_vpn_sessions": 80,
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "fbe3c65a3e7b3d3a985a339c257e931f22bba960eb61203580e723481dd3dc90",
-      "ping_ms": 22,
-      "present_in_latest_source": false,
+      "ping_ms": 12,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -267713,8 +268195,8 @@
           "port": 443
         }
       ],
-      "score": 1995253,
-      "speed_bps": 320780769,
+      "score": 2493332,
+      "speed_bps": 311964567,
       "tcp_probe": {
         "checked_at": "2026-12-06T23:10:11.771Z",
         "connect_ms": 261,
@@ -268619,7 +269101,7 @@
       "hostname": "vpn345334780",
       "id": "v1:c642539c023cf526b45cf5de22c6184d29da59c09c468f0bab3a21f4faf0f9f2",
       "ip": "95.26.86.232",
-      "last_seen_at": "2026-12-07T14:29:43.492Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:50.330Z",
@@ -268638,15 +269120,15 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 10
       },
-      "num_vpn_sessions": 0,
+      "num_vpn_sessions": 1,
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "85b414d3b47267ed3259106beb12c4f84fe77c2fb74eea3a86bd76d4b99a2480",
       "ping_ms": 28,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "udp",
       "probe_targets": [],
-      "score": 876212,
-      "speed_bps": 27080177,
+      "score": 988329,
+      "speed_bps": 34875460,
       "tcp_probe": {
         "checked_at": null,
         "connect_ms": null,
@@ -268975,12 +269457,12 @@
       "hostname": "vpn271757315",
       "id": "v1:c68dfff6ba538f40ef99859af87f98630fa060aa1a891757174cf125913797c0",
       "ip": "116.94.184.119",
-      "last_seen_at": "2026-12-08T05:29:48.068Z",
-      "num_vpn_sessions": 22,
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
+      "num_vpn_sessions": 38,
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "db402fb5e76578c7afb79388e462abb24f5dc981912aa01be99d520c92e44bd6",
       "ping_ms": 21,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -268988,8 +269470,8 @@
           "port": 1456
         }
       ],
-      "score": 652699,
-      "speed_bps": 804816064,
+      "score": 664714,
+      "speed_bps": 727917012,
       "tcp_probe": {
         "checked_at": null,
         "connect_ms": null,
@@ -269279,7 +269761,7 @@
       "openvpn_config_bytes": 10005,
       "openvpn_config_sha256": "b33606f1aa10375f80e04015eef5d29649fe6e8680b8f29c0cdf1199b5401703",
       "ping_ms": 31,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -271852,7 +272334,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "725e61777c838c4492372c5f614df22e8ee1a0d886126a12a3b3ad1965bed39a",
       "ping_ms": 24,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -272376,7 +272858,7 @@
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "484fb565b230bc2c9c9a484387b6cfafd0573bc7cb84bbf90f2a3783fec90f63",
       "ping_ms": 25,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -272525,7 +273007,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "05ee962704c24465a6eb0ebda0746b2e615b4fe2629af11a80d9a8620cd7f488",
       "ping_ms": 13,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -274340,7 +274822,7 @@
       "hostname": "vpn767018401",
       "id": "v1:c9de54057fb13deeca2105cf9a580dc11bc115a3eafba583cd3bf246345d340b",
       "ip": "113.197.44.139",
-      "last_seen_at": "2026-12-07T04:29:36.494Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:34.152Z",
@@ -274359,14 +274841,14 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 9
       },
-      "num_vpn_sessions": 6,
+      "num_vpn_sessions": 18,
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "d4bcd6216044090160466e54cc739aeec5168ead37a162b1b98d7348a3f21161",
       "ping_ms": 15,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "udp",
       "probe_targets": [],
-      "score": 571011,
+      "score": 578249,
       "speed_bps": 95640519,
       "tcp_probe": {
         "checked_at": null,
@@ -276510,6 +276992,41 @@
     {
       "config": {
         "bytes": 13562,
+        "path": "pool/configs/78af9c43bfbc91e8a81f2e663624a39a08fda4879d74b5970a6f29eebd95468b.json",
+        "sha256": "6cc4114e4b7f45596baefd2143d073fdcb20c5e70b45062e31676d2437a9c9cf"
+      },
+      "country_code": "TH",
+      "country_name": "Thailand",
+      "first_seen_at": "2026-12-08T06:29:51.594Z",
+      "hostname": "vpn844268978",
+      "id": "v1:cb5b709e479f0c87104df701c0bf69a1c27ce6f9ed22bd0c2c9015e59bd7ff27",
+      "ip": "27.130.110.96",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
+      "num_vpn_sessions": 17,
+      "openvpn_config_bytes": 10006,
+      "openvpn_config_sha256": "78af9c43bfbc91e8a81f2e663624a39a08fda4879d74b5970a6f29eebd95468b",
+      "ping_ms": 4,
+      "present_in_latest_source": true,
+      "probe_reason": "udp",
+      "probe_targets": [],
+      "score": 661135,
+      "speed_bps": 236255845,
+      "tcp_probe": {
+        "checked_at": null,
+        "connect_ms": null,
+        "connected_endpoint": null,
+        "consecutive_failures": 0,
+        "last_failure_round": null,
+        "last_success_at": null,
+        "probe_source": "cloudflare_workers",
+        "round": null,
+        "status": "not_applicable",
+        "worker_id": null
+      }
+    },
+    {
+      "config": {
+        "bytes": 13562,
         "path": "pool/configs/5b9255e3f8f30a4582238fbfb387832db195f620a0db15ef5813b788451877e4.json",
         "sha256": "bfcda5d21961a449c9c23eadb915d6aac34a8c4e1421acaa82f31deb9e453eca"
       },
@@ -278489,7 +279006,7 @@
       "hostname": "vpn964630803",
       "id": "v1:cce10a46a782403d2ba321c662879161d82920e71b791ac7af8ed6d34a1f0264",
       "ip": "126.206.11.243",
-      "last_seen_at": "2026-12-08T03:29:42.617Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:37.072Z",
@@ -278508,11 +279025,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 85,
+      "num_vpn_sessions": 41,
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "7471d81ad218ff3e901babcecb50503ff13499174d6bb28cc4d0dbfd5f89a66a",
       "ping_ms": 6,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -278520,8 +279037,8 @@
           "port": 1568
         }
       ],
-      "score": 713136,
-      "speed_bps": 1222161163,
+      "score": 693885,
+      "speed_bps": 1795449574,
       "tcp_probe": {
         "checked_at": "2026-12-06T20:30:20.336Z",
         "connect_ms": null,
@@ -278736,7 +279253,7 @@
       "openvpn_config_bytes": 10005,
       "openvpn_config_sha256": "efa42500f5386e793a997b64a566745cb23e3e08e99e5c984b89ec3826893348",
       "ping_ms": 26,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -283899,7 +284416,7 @@
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "e519ff578341715da8ab3b507924cf45f31f1ca753c427c5bf9939ecf7b00005",
       "ping_ms": 108,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -286196,7 +286713,7 @@
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "f5ffdd07493896cbbb13127c4284775abdd27042401540b73542747ecfa86d22",
       "ping_ms": 19,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -287908,7 +288425,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "cc1d8448d1b85f164f6aa5817a27345c13b4395e242433d6be068021761fdc8a",
       "ping_ms": 9,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -289757,12 +290274,12 @@
       "hostname": "vpn801875041",
       "id": "v1:d4c17ec6d27f9581e2fc2261352d579511dd248695208725606ed8ee7095c131",
       "ip": "72.49.184.203",
-      "last_seen_at": "2026-12-08T05:59:42.248Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "num_vpn_sessions": 0,
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "ad91ad23b57b92771dc8b06a4e97b27b85be3e1f4bcdcf4e7c784fef92e7c58b",
       "ping_ms": null,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -289770,7 +290287,7 @@
           "port": 1382
         }
       ],
-      "score": 1196537,
+      "score": 1198828,
       "speed_bps": 246222691,
       "tcp_probe": {
         "checked_at": null,
@@ -291568,7 +292085,7 @@
       "hostname": "public-vpn-185",
       "id": "v1:d5ea47ac7e8aaa2e68ac5bd933bdc00a4df73a888f3d6e6cf6b58a2afc832b26",
       "ip": "219.100.37.193",
-      "last_seen_at": "2026-12-08T05:59:42.248Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:47.598Z",
@@ -291587,11 +292104,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 120,
+      "num_vpn_sessions": 115,
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "d24047ff9d1edd2bd62ee5817777882f1aa56d582062b620022ea45dcac4352a",
       "ping_ms": 25,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -291599,7 +292116,7 @@
           "port": 443
         }
       ],
-      "score": 2938715,
+      "score": 2755045,
       "speed_bps": 449496396,
       "tcp_probe": {
         "checked_at": "2026-12-07T05:07:32.567Z",
@@ -291667,7 +292184,7 @@
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "a5d138866b910a171a6ba835b968cd53be689f86079e88a06c260e0d48c39475",
       "ping_ms": 27,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -291873,7 +292390,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "8dd5322b7033492df9fb2efabe9f08f8c7db97563f5e0c1820e485de6e76fcca",
       "ping_ms": 33,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -299963,7 +300480,7 @@
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "7633d364ade19531a57980bf801ae3676898d17b0702228dd100175eb9670626",
       "ping_ms": 6,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -303816,15 +304333,15 @@
       "hostname": "vpn146858787",
       "id": "v1:deace99a2b369a1df66c67af54ec9e007534a976f1b238230787f3e9f820906a",
       "ip": "125.141.9.212",
-      "last_seen_at": "2026-12-08T03:59:49.211Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "num_vpn_sessions": 0,
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "90ba17dabd01dac1f03c78f7fe2d7e149f4543b36042b7fd0e9a45b203332627",
       "ping_ms": 1,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "udp",
       "probe_targets": [],
-      "score": 682237,
+      "score": 682250,
       "speed_bps": 484835350,
       "tcp_probe": {
         "checked_at": null,
@@ -304512,7 +305029,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "649e587ac2486987a7890fa12f6012f36c0cd325ec0660f5a2f9c8472cbb250f",
       "ping_ms": 10,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -305227,7 +305744,7 @@
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "5aa3935cabc49eef485c2107ae2b924f6b277c1e0cb85d9308ae706a544f74de",
       "ping_ms": 30,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -305329,7 +305846,7 @@
       "hostname": "vpn195786351",
       "id": "v1:e00ce81f6ba3d05e9623b420bea6196b1192a35cc3484ffb1088442ba0cbc025",
       "ip": "175.177.48.30",
-      "last_seen_at": "2026-12-07T10:11:47.807Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:50.731Z",
@@ -305348,11 +305865,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 14,
+      "num_vpn_sessions": 0,
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "84499e7e8fba258d76216b9e53d5a2ef26176ccc594db062c67cc768f9ff23c0",
-      "ping_ms": 19,
-      "present_in_latest_source": false,
+      "ping_ms": 20,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -305360,8 +305877,8 @@
           "port": 1629
         }
       ],
-      "score": 1417956,
-      "speed_bps": 517737297,
+      "score": 1414906,
+      "speed_bps": 390015163,
       "tcp_probe": {
         "checked_at": "2026-12-06T23:05:12.838Z",
         "connect_ms": 284,
@@ -305384,8 +305901,8 @@
         "checked_at": "2026-12-08T00:21:14.334Z",
         "config_sha256": "84499e7e8fba258d76216b9e53d5a2ef26176ccc594db062c67cc768f9ff23c0",
         "connect_ms": null,
-        "consecutive_failures": 2,
-        "failure_round": 41590,
+        "consecutive_failures": 0,
+        "failure_round": null,
         "https_ms": null,
         "probe_source": "render_warp",
         "protocol": "tcp",
@@ -307953,7 +308470,7 @@
       "openvpn_config_bytes": 10005,
       "openvpn_config_sha256": "d41decd521b46e11ca84b37cd55301a4c34dcc7ac5c79f8689b44b30f1794804",
       "ping_ms": 27,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -308227,7 +308744,7 @@
       "hostname": "public-vpn-133",
       "id": "v1:e28dd9892d2bb9d63ff4a958042e2301494ddb524bd71f5f13359537a11947fd",
       "ip": "219.100.37.91",
-      "last_seen_at": "2026-12-08T00:59:53.096Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:39.187Z",
@@ -308246,11 +308763,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 132,
+      "num_vpn_sessions": 91,
       "openvpn_config_bytes": 10005,
       "openvpn_config_sha256": "906f0a63b6058c8428c1aaa10692372556e2f2dbc5790b2403c55c45c7b1d082",
-      "ping_ms": 14,
-      "present_in_latest_source": false,
+      "ping_ms": 17,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -308258,8 +308775,8 @@
           "port": 443
         }
       ],
-      "score": 2755387,
-      "speed_bps": 335877572,
+      "score": 2745104,
+      "speed_bps": 314812988,
       "tcp_probe": {
         "checked_at": "2026-12-07T08:09:28.842Z",
         "connect_ms": 249,
@@ -312072,7 +312589,7 @@
       "hostname": "opengw",
       "id": "v1:e52991ca89c39f2f5f069afbc57a08b8a0c2a7df9c616b85550585c5c6971822",
       "ip": "217.138.212.62",
-      "last_seen_at": "2026-12-08T06:27:55.287Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:50.951Z",
@@ -312103,7 +312620,7 @@
           "port": 443
         }
       ],
-      "score": 1466676,
+      "score": 1467840,
       "speed_bps": 489788268,
       "tcp_probe": {
         "checked_at": "2026-12-07T01:39:29.283Z",
@@ -312964,7 +313481,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "18e13533baf2d9fe89290ac9e981a2b1793e7aa274628286ae9598d534fdf660",
       "ping_ms": 58,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -313694,7 +314211,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "6dab63ad2df6ce8b0ac79aabc747ec95914f1650827e815eccf6c7172a0630b5",
       "ping_ms": 32,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -314960,7 +315477,7 @@
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "ed7cda13bd50c8d1c5cb971ae170852267e49da41c0f67bcaeb37e5fc0037229",
       "ping_ms": 7,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "udp",
       "probe_targets": [],
       "score": 669124,
@@ -316154,7 +316671,7 @@
       "hostname": "vpn584377130",
       "id": "v1:e8db16af811e71784c81206684e904c23579c4f0f12db984adfcb964a752d04f",
       "ip": "14.14.148.93",
-      "last_seen_at": "2026-12-08T02:29:51.379Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:38.663Z",
@@ -316173,11 +316690,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 28,
+      "num_vpn_sessions": 33,
       "openvpn_config_bytes": 10005,
       "openvpn_config_sha256": "cf843f6c0da915687888fbdb884c2f72442b5bb7e4532b44e9fae6013af45ef8",
       "ping_ms": 2,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -316185,8 +316702,8 @@
           "port": 1822
         }
       ],
-      "score": 1514599,
-      "speed_bps": 89682313,
+      "score": 1524853,
+      "speed_bps": 79547118,
       "tcp_probe": {
         "checked_at": "2026-12-06T19:50:11.338Z",
         "connect_ms": 251,
@@ -316231,7 +316748,7 @@
       "hostname": "vpn693017146",
       "id": "v1:e8e70409768ac6e7a2552c095d2fbf3c633ca5a2f342e5b208754b07831c1741",
       "ip": "218.131.41.95",
-      "last_seen_at": "2026-12-08T03:29:42.617Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:45.001Z",
@@ -316254,7 +316771,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "ffce627959b856c78bd0dbf620de85f3badb0738d657535dfac9ec53848a6d71",
       "ping_ms": 10,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -316262,7 +316779,7 @@
           "port": 1545
         }
       ],
-      "score": 844045,
+      "score": 858422,
       "speed_bps": 992670212,
       "tcp_probe": {
         "checked_at": "2026-12-06T23:20:17.323Z",
@@ -318594,7 +319111,7 @@
       "hostname": "vpn578398512",
       "id": "v1:eaada282321e7f1eeafa6434966f320d1a4dc2684f95a7e49ac943c0622f10e0",
       "ip": "121.172.192.131",
-      "last_seen_at": "2026-12-07T04:29:36.494Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:41.354Z",
@@ -318613,11 +319130,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 51,
+      "num_vpn_sessions": 65,
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "1f93ae95287836b53c7cb4e73be1237f44ea0be3710219c82e38f909c31346e3",
       "ping_ms": 28,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -318625,8 +319142,8 @@
           "port": 995
         }
       ],
-      "score": 773892,
-      "speed_bps": 72354833,
+      "score": 899123,
+      "speed_bps": 70225544,
       "tcp_probe": {
         "checked_at": "2026-12-06T21:58:26.942Z",
         "connect_ms": 250,
@@ -320141,7 +320658,7 @@
       "hostname": "vpn104312461",
       "id": "v1:ebe22e9ab9f8ba7a9cde3b5ff8e639a1b55da98cafd01594c8e842948b1efc56",
       "ip": "133.123.105.224",
-      "last_seen_at": "2026-12-06T04:00:19.092Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:50.881Z",
@@ -320160,11 +320677,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 14,
+      "num_vpn_sessions": 11,
       "openvpn_config_bytes": 10008,
       "openvpn_config_sha256": "85475f04a7e0f62d51550f6c3625f63e83871c816a616563b0eb5ec3f517c469",
       "ping_ms": 5,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -320172,7 +320689,7 @@
           "port": 1947
         }
       ],
-      "score": 653525,
+      "score": 651546,
       "speed_bps": 74800166,
       "tcp_probe": {
         "checked_at": "2026-12-07T04:07:25.209Z",
@@ -321263,7 +321780,7 @@
       "hostname": "vpn727791350",
       "id": "v1:ec60fa4eee0f7f1a35f4834f19504b3e15b56c35f916679c228c1d57b78e6b09",
       "ip": "59.5.39.246",
-      "last_seen_at": "2026-12-08T06:27:55.287Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:51.051Z",
@@ -321294,7 +321811,7 @@
           "port": 1593
         }
       ],
-      "score": 547779,
+      "score": 552551,
       "speed_bps": 67784275,
       "tcp_probe": {
         "checked_at": "2026-12-06T20:45:18.834Z",
@@ -321719,7 +322236,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "6aaf7d37792e1a6bd13b16bd8c12251514346ae00bd04fa39f4c9f05f66b6b20",
       "ping_ms": 15,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -324723,7 +325240,7 @@
       "openvpn_config_bytes": 10007,
       "openvpn_config_sha256": "8e58b5df46d8c6efe33bdbaa097cffa470be5a1b585d213fa255d8c91037dfa9",
       "ping_ms": 2,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -325693,7 +326210,7 @@
       "hostname": "vpn684872812",
       "id": "v1:f001e816618fca0bbe69370bed50559db28e40ac9e6cdf493176e0bfe0ca9fc9",
       "ip": "175.114.97.60",
-      "last_seen_at": "2026-12-07T05:59:32.359Z",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
       "local_vpn_probe": {
         "attempts": 10,
         "checked_at": "2026-12-07T15:38:38.556Z",
@@ -325712,11 +326229,11 @@
         "sweep_commit": "186779b5d3ecf5843a7a3aaa801ac2eb84ae9726",
         "udp_no_responses": 0
       },
-      "num_vpn_sessions": 54,
+      "num_vpn_sessions": 72,
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "3f42e31390bec98d31560872614d59c991da6cee5ad9350f0208d6aea6e88230",
       "ping_ms": 33,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -325724,8 +326241,8 @@
           "port": 1609
         }
       ],
-      "score": 790622,
-      "speed_bps": 403811825,
+      "score": 919774,
+      "speed_bps": 161439422,
       "tcp_probe": {
         "checked_at": null,
         "connect_ms": null,
@@ -327958,7 +328475,7 @@
       "openvpn_config_bytes": 10005,
       "openvpn_config_sha256": "d061e1f962b94c0cfa02ff5e8f600fc2ace3a2de92174518b33218b58dd675b4",
       "ping_ms": 18,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -331533,15 +332050,15 @@
       "hostname": "vpn159596463",
       "id": "v1:f44b78d565ce1cd4250e7b5dc00b430510e31616bc3fef56e841271305412f25",
       "ip": "133.32.1.84",
-      "last_seen_at": "2026-12-08T05:29:48.068Z",
-      "num_vpn_sessions": 11,
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
+      "num_vpn_sessions": 9,
       "openvpn_config_bytes": 10005,
       "openvpn_config_sha256": "3e5bef166a9a7c2cb4a85e585e557b8dec093e42b584ed53f82b60233d0c490c",
       "ping_ms": 7,
-      "present_in_latest_source": false,
+      "present_in_latest_source": true,
       "probe_reason": "udp",
       "probe_targets": [],
-      "score": 784511,
+      "score": 792287,
       "speed_bps": 94908400,
       "tcp_probe": {
         "checked_at": null,
@@ -335726,7 +336243,7 @@
       "openvpn_config_bytes": 10006,
       "openvpn_config_sha256": "36c08447635ab4568480104c742e09fb77f8e5ed2351389fdec94c46344fb087",
       "ping_ms": 33,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -337058,7 +337575,7 @@
       "openvpn_config_bytes": 10004,
       "openvpn_config_sha256": "b435213ea88e7fca9ba2fed9eea19a1f45641f281edebbf794c21a88a3fb5a90",
       "ping_ms": 25,
-      "present_in_latest_source": true,
+      "present_in_latest_source": false,
       "probe_reason": "udp",
       "probe_targets": [],
       "score": 622223,
@@ -340768,12 +341285,12 @@
       "hostname": "vpn579014654",
       "id": "v1:faa3656c921443234fc7e42938de066efd02b0492f7a25355d9ffd412af533c2",
       "ip": "60.41.173.64",
-      "last_seen_at": "2026-12-08T04:59:44.834Z",
-      "num_vpn_sessions": 64,
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
+      "num_vpn_sessions": 62,
       "openvpn_config_bytes": 10005,
       "openvpn_config_sha256": "d3dd2606d089c0f4e2a2791832d603b4b3909bd31d3ada40ded3966523f0f456",
-      "ping_ms": 15,
-      "present_in_latest_source": false,
+      "ping_ms": 8,
+      "present_in_latest_source": true,
       "probe_reason": "tcp",
       "probe_targets": [
         {
@@ -340781,8 +341298,8 @@
           "port": 1411
         }
       ],
-      "score": 739411,
-      "speed_bps": 70124433,
+      "score": 735240,
+      "speed_bps": 88373782,
       "tcp_probe": {
         "checked_at": null,
         "connect_ms": null,
@@ -340800,8 +341317,8 @@
         "checked_at": "2026-12-08T05:15:41.384Z",
         "config_sha256": "d3dd2606d089c0f4e2a2791832d603b4b3909bd31d3ada40ded3966523f0f456",
         "connect_ms": null,
-        "consecutive_failures": 1,
-        "failure_round": 41590,
+        "consecutive_failures": 0,
+        "failure_round": null,
         "https_ms": null,
         "probe_source": "render_warp",
         "protocol": "tcp",
@@ -341399,6 +341916,46 @@
         "protocol": "tcp",
         "stage": "openvpn",
         "status": "failed"
+      }
+    },
+    {
+      "config": {
+        "bytes": 13562,
+        "path": "pool/configs/5ccb77c1341b4feb240061eec9f858fdff7ae93357d7cd2b6a881779bd792426.json",
+        "sha256": "68cdc507476c0ec3f53fa7aea327d7664166d30d54953c3a5262fd0c7a2f77cf"
+      },
+      "country_code": "JP",
+      "country_name": "Japan",
+      "first_seen_at": "2026-12-08T06:29:51.594Z",
+      "hostname": "vpn113352799",
+      "id": "v1:fb2dc6c1742f28cef31ca605e11a99bd4cc058f6211e579c871052cde8ef7afb",
+      "ip": "126.208.112.98",
+      "last_seen_at": "2026-12-08T06:29:51.594Z",
+      "num_vpn_sessions": 18,
+      "openvpn_config_bytes": 10007,
+      "openvpn_config_sha256": "5ccb77c1341b4feb240061eec9f858fdff7ae93357d7cd2b6a881779bd792426",
+      "ping_ms": 16,
+      "present_in_latest_source": true,
+      "probe_reason": "tcp",
+      "probe_targets": [
+        {
+          "ip": "126.208.112.98",
+          "port": 1211
+        }
+      ],
+      "score": 621092,
+      "speed_bps": 674899921,
+      "tcp_probe": {
+        "checked_at": null,
+        "connect_ms": null,
+        "connected_endpoint": null,
+        "consecutive_failures": 0,
+        "last_failure_round": null,
+        "last_success_at": null,
+        "probe_source": "cloudflare_workers",
+        "round": null,
+        "status": "unknown",
+        "worker_id": null
       }
     },
     {
@@ -347146,5 +347703,5 @@
       }
     }
   ],
-  "source_fetched_at": "2026-12-08T06:27:55.287Z"
+  "source_fetched_at": "2026-12-08T06:29:51.594Z"
 }
