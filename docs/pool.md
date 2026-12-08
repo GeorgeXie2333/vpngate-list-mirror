@@ -79,6 +79,14 @@ most recent attempt and success timestamps, and OpenVPN/HTTPS timing. A verified
 result requires an OpenVPN tunnel and a certificate-validated empty HTTPS 204.
 Missing controls or infrastructure errors suppress failure accumulation.
 
+Use `vpn_probe.attempted_at` for the most recent actual Render attempt and
+`vpn_probe.last_success_at` for the most recent successful Render check.
+`vpn_probe.checked_at` belongs to the retained result, so a successful result
+kept within the same 12-hour round can be older than the latest attempt.
+Probe timestamps appear when the next successful repository sync publishes the
+results. Both export commands display the last Render attempt and most recent
+VPN success for the selected configuration in UTC.
+
 When early pruning is enabled, a node is eligible after at least 24 hours of
 absence and valid failures in three consecutive 12-hour rounds. The latest
 source returning a node, a changed configuration, or a verified result resets

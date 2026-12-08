@@ -152,6 +152,15 @@ if (typeof process !== "undefined" && process.versions?.node && process.argv[1])
       await writeFile(pending,config,{flag:"wx"}); await rename(pending,target); pending = null;
       const observation = verifiedObservation(node) ?? node.vpn_probe ?? node.local_vpn_probe;
       console.log(`Saved ${output}; node last seen ${node.last_seen_at}; VPN ${observation?.status ?? "unverified"}`);
+      const [render, local] = [node.vpn_probe, node.local_vpn_probe].map(probe =>
+        probe?.config_sha256 === node.openvpn_config_sha256 ? probe : null);
+      const probeTime = value => {
+        const time = typeof value === "string" ? Date.parse(value) : NaN;
+        return Number.isFinite(time) ? new Date(time).toISOString() : null;
+      };
+      const lastSuccess = [render, local].map(probe => probeTime(probe?.last_success_at)).filter(Boolean).sort().at(-1);
+      console.log(`Render last attempt ${probeTime(render?.attempted_at) ?? "unavailable"}`);
+      console.log(`VPN last success ${lastSuccess ?? "unavailable"}`);
     } catch (error) { console.error(error.message); process.exitCode = 1; }
     finally { if (pending) await unlink(pending).catch(() => {}); }
   }

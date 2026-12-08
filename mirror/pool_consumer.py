@@ -135,6 +135,13 @@ def main(argv=None):
         observation = verified_observation(row, cutoff) or row.get("vpn_probe") or row.get("local_vpn_probe") or {}
         print(f"Saved {args.output}; VPN status {observation.get('status', 'unverified')}; "
               f"TCP status {row['tcp_probe']['status']}")
+        render = row.get("vpn_probe") or {}
+        local = row.get("local_vpn_probe") or {}
+        latest_attempt = render.get("attempted_at") or "unavailable"
+        last_success = max((probe["last_success_at"] for probe in (render, local) if probe.get("last_success_at")),
+                           default="unavailable")
+        print(f"Render last attempt {latest_attempt}")
+        print(f"VPN last success {last_success}")
         return 0
     except (MirrorError, OSError, http.client.HTTPException, KeyError, TypeError, ValueError) as exc:
         print(f"Pool refresh/export failed: {exc}. Previous verified cache/output retained.", file=sys.stderr)
