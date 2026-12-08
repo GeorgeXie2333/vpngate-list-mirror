@@ -2,6 +2,7 @@
 
 import copy
 import ipaddress
+import json
 import re
 import shlex
 from dataclasses import dataclass
@@ -167,11 +168,19 @@ class PoolSnapshot:
                 "files": {path: descriptor(self.files[path]) for path in POOL_PATHS}, "workflow_run_url": run_url}
 
 
+def pool_servers_bytes(common, rows):
+    """Encode the v1 envelope with one compact JSON object per server line."""
+    encode = json.JSONEncoder(ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False).encode
+    header = encode(common)[:-1]  # Keep the envelope open for the servers array.
+    records = ",\n".join(map(encode, rows))
+    return (header + ',"servers":[\n' + records + '\n]}\n').encode("utf-8")
+
+
 def assemble(nodes, configs, processed, fetched_at, report=None):
     rows = sorted(nodes.values(), key=lambda row: row["id"])
     common = {"kind": "vpngate-pool", "schema_version": 1, "source_fetched_at": fetched_at,
               "server_count": len(rows)}
-    files = {"pool/servers.json": json_bytes({**common, "servers": rows}),
+    files = {CATALOG_PATHS[0]: pool_servers_bytes(common, rows),
              "pool/countries.json": json_bytes({**common, "countries": countries(rows)}),
              "pool/state.json": json_bytes({"schema_version": 1, "processed_batches": processed})}
     for row in rows:
@@ -348,6 +357,11 @@ def verify_pool(index, files):
     require(plan.get("source_fetched_at") == index["source_fetched_at"], "Mixed probe plan")
     expected = assemble({r["id"]: r for r in rows}, files, state["processed_batches"], index["source_fetched_at"])
     if plan.get("schema_version") == 2:
+        servers_path = CATALOG_PATHS[0]
+        if files[servers_path] != expected.files[servers_path]:
+            # Older v1 snapshots used the shared indented encoder. Compare its
+            # canonical bytes too, after verifying the published digest above.
+            expected.files[servers_path] = json_bytes(parse_json(expected.files[servers_path]))
         require(expected.files.keys() == files.keys() and all(
             files[path] == body for path, body in expected.files.items() if path not in {TASK, "pool/probe-plan.json"}
         ), "Pool derived files mismatch")

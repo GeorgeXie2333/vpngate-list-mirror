@@ -11,7 +11,7 @@ mirror endpoints retain their existing single-response semantics.
 | Path | Purpose |
 | --- | --- |
 | `pool/latest.json` | `kind: "vpngate-pool"`, `schema_version: 1`, successful source fetch time, generation times, full data commit and file descriptors |
-| `pool/servers.json` | Sorted unique nodes, upstream metrics, observations, config references and probe state |
+| `pool/servers.json` | Unique nodes sorted by ID, one JSON object per line within the `servers` array, with metrics, observations, config references and probe state |
 | `pool/countries.json` | Country codes, original names and counts, including unknown countries |
 | `pool/configs/<decoded-sha256>.json` | Exact original Base64 plus decoded configuration SHA-256 and byte size |
 | `pool/probe-plan.json` | Version 2 task pointer with the half-hour slot and SHA-256/byte count |

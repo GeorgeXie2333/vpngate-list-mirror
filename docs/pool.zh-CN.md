@@ -10,7 +10,7 @@ Git 保存正式状态；KV 只是会过期的探测结果收件箱。原镜像 
 | 路径 | 内容 |
 | --- | --- |
 | `pool/latest.json` | `kind: "vpngate-pool"`、`schema_version: 1`、成功获取时间、生成时间、完整数据 SHA 和文件描述 |
-| `pool/servers.json` | 按 ID 排序的去重节点、上游指标、观察时间、配置引用与探测状态 |
+| `pool/servers.json` | 按 ID 排序的去重节点，`servers` 数组内每行一个节点，包含上游指标、观察时间、配置引用与探测状态 |
 | `pool/countries.json` | 国家代码、源站名称及节点数，包含未知国家 |
 | `pool/configs/<解码内容SHA-256>.json` | 完整原始 Base64 及解码字节的 SHA-256、长度 |
 | `pool/probe-plan.json` | v2 探测清单，记录半小时时隙、任务路径、哈希和字节数 |

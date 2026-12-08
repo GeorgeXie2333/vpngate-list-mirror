@@ -106,6 +106,29 @@ class PoolTests(unittest.TestCase):
         for addr in ("127.0.0.1","10.0.0.1","169.254.169.254","100.64.0.1","::1","::ffff:127.0.0.1","224.0.0.1"):
             self.assertFalse(public_ip(addr))
 
+    def test_catalog_encoding_preserves_rows_and_checks_both_published_layouts(self):
+        path = "pool/servers.json"
+        compact = self.first.files[path]
+        document = parse_json(compact)
+        pretty = json_bytes(document)
+        self.assertLess(len(compact), len(pretty))
+        self.assertEqual([parse_json(line.removesuffix(b",")) for line in compact.split(b"\n")[1:-2]],
+                         document["servers"])
+
+        files = {**self.first.files, path: pretty}
+        manifest = index(self.first)
+        with self.assertRaisesRegex(MirrorError, "integrity mismatch"):
+            verify_pool(manifest, files)
+        manifest["files"][path] = descriptor(pretty)
+        self.assertEqual(verify_pool(manifest, files).files[path], pretty)
+
+        for body in (pretty + b"\n", json_bytes({**document, "unexpected": True})):
+            with self.subTest(body_size=len(body)):
+                files[path] = body
+                manifest["files"][path] = descriptor(body)
+                with self.assertRaisesRegex(MirrorError, "derived files mismatch"):
+                    verify_pool(manifest, files)
+
     def test_wrong_hash_or_derived_files_cannot_be_verified(self):
         files = dict(self.first.files)
         files["pool/countries.json"] += b"!"

@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from mirror import DATA_PATHS, MirrorError
 from mirror.publish import Git, git_environment, publish
-from mirror.snapshot import build_snapshot, parse_json, verify_files
+from mirror.snapshot import build_snapshot, json_bytes, parse_json, verify_files
 from support import RUN_URL, TIME, fixture
 from mirror.pool import build_pool, verify_pool
 from test_pool import source, at, nodes
@@ -163,6 +163,23 @@ class PublishTests(unittest.TestCase):
         self.assertIsNone(self.remote_git.blob(pool_index["data_commit"], "pool/latest.json"))
         paths = self.remote_git.text("ls-tree", "-r", "--name-only", pool_index["data_commit"], "pool").splitlines()
         verify_pool(pool_index, {path: self.remote_git.blob(pool_index["data_commit"], path) for path in paths})
+
+    def test_indented_pool_migrates_and_next_publication_reads_compact_catalog(self):
+        path = "pool/servers.json"
+        with patch("mirror.pool.pool_servers_bytes", lambda common, rows: json_bytes({**common, "servers": rows})):
+            old = self.publish(pool_enabled=True)["pool_index"]
+        old_bytes = self.remote_git.blob(old["data_commit"], path)
+        self.assertEqual(old_bytes, json_bytes(parse_json(old_bytes)))
+
+        for hour in (1, 2):
+            with self.subTest(hour=hour):
+                current = self.publish(pool_enabled=True, source_revision=self.head(),
+                                       fetched_at=at(hour), generated_at=at(hour))["pool_index"]
+                body = self.remote_git.blob(current["data_commit"], path)
+                self.assertLess(len(body), len(old_bytes))
+                self.assertEqual(current["files"][path]["bytes"], len(body))
+                self.assertEqual([row["first_seen_at"] for row in parse_json(body)["servers"]],
+                                 [at()] * old["server_count"])
 
     def test_new_observations_reuse_mirror_data_and_config_blobs(self):
         first = self.publish(pool_enabled=True)

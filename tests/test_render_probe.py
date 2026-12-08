@@ -95,7 +95,16 @@ class RenderProbeTests(unittest.TestCase):
         row = catalog["servers"][0]
         next_time = NOW + timedelta(minutes=30)
         result = batch(row, next_time, "verified", config=row["openvpn_config_sha256"])
-        updated = build_pool(source(), timestamp(next_time), previous=original.files, batches=[result])
+        local = batch(row, next_time, "verified", config=row["openvpn_config_sha256"])
+        local.update(probe_source="local_warp", sweep_commit="a" * 40)
+        local["results"][0].update(attempts=10, successes=3, confirmed_failures=0,
+                                   last_success_at=timestamp(next_time))
+        updated = build_pool(source(), timestamp(next_time), previous=original.files,
+                             batches=[result, local], local_sweep=local["sweep_commit"])
+        published = parse_json(updated.files["pool/servers.json"])["servers"][0]
+        self.assertEqual(published["tcp_probe"], row["tcp_probe"])
+        self.assertEqual(published["vpn_probe"]["https_ms"], 456)
+        self.assertEqual(published["local_vpn_probe"]["successes"], 3)
         index = updated.index("a" * 40, timestamp(next_time), timestamp(next_time), RUN_URL)
         self.assertEqual(updated.report["vpn_coverage"]["verified"], 1)
         verify_pool(index, updated.files)
