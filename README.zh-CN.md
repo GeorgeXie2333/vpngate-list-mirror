@@ -52,7 +52,7 @@ https://cdn.jsdelivr.net/gh/GeorgeXie2333/vpngate-list-mirror@latest/data/countr
 ## 累积节点池
 
 独立节点池累积官方 API 的观察，缺席节点最多保留七天。配置按内容哈希复用，消费端按需下载。
-Render 对 TCP、UDP 建立 OpenVPN 隧道，随后在隧道内用五秒完成 HTTPS 校验。使用
+Render 为 TCP、UDP 的 OpenVPN 建连预留 15 秒，随后在隧道内用最多 10 秒完成 DNS 解析和 HTTPS 校验。使用
 `--vpn-verified` 可筛选近 12 小时验证成功的当前配置。试运行期间关闭提前清理。
 
 ```text

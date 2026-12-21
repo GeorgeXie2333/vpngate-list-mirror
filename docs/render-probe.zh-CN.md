@@ -1,6 +1,8 @@
 # 部署 Render VPN 探测
 
-TCP 和 UDP 由同一个免费 Web Service 探测。外层是 usque 的 WARP HTTP/2 连接，内层是标准 OpenVPN 2.7 会话。OpenVPN 最多等待 15 秒，连接后从对应隧道解析并请求 `https://cp.cloudflare.com/generate_204`，限时 5 秒。只有 TLS 校验成功且返回空正文的 HTTP 204 才记录为 `verified`。CPU 和流量容量以 Render 实测为准。
+TCP 和 UDP 由同一个免费 Web Service 探测。外层是 usque 的 WARP HTTP/2 连接，内层是标准 OpenVPN 2.7 会话。OpenVPN 最多等待 15 秒，连接后从对应隧道解析并请求 `https://cp.cloudflare.com/generate_204`，限时 10 秒。外层 WARP 单次健康检查仍限时 5 秒。只有 TLS 校验成功且返回空正文的 HTTP 204 才记录为 `verified`。CPU 和流量容量以 Render 实测为准。
+
+升级时先更新结果读取端和目录校验规则，再部署探测容器。旧版读取端会拒绝包含超过 5,000 毫秒耗时的整个分片。回滚时先恢复容器，保留兼容 10 秒的读取端，直到历史目录和收件箱中不再有超过 5,000 毫秒的记录。
 
 构建镜像时会给 OpenVPN 2.7.10 应用一个小补丁。每条 UDP 会话先绑定自己的本地套接字，再在 SOCKS5 `UDP ASSOCIATE` 中声明实际地址和端口，使 usque v4.2.1 能识别并发会话的数据报。
 
@@ -15,7 +17,9 @@ Render 校验有待测节点的任务后才启动共享 WARP 代理。批次结�
 
 ## 验收
 
-- 先以可控的 TCP、UDP OpenVPN 节点做端到端验证。断开 VPN、保留 WARP 时，HTTPS 必须失败。对照节点须来自包含该节点的池，任务选择优先使用最近通过验证的节点。缺少任何一种协议的成功对照时，该协议仍可记成功，其失败保留为未知。
+- 每批先通过 usque 的 SOCKS 接口请求上面的 HTTPS 204。最多等待 45 秒，未通过时跳过本批探测，不累计节点失败。每个分片完成后再次检查 204。若链路异常，保留成功结果，忽略该分片的失败，等链路恢复后再继续。任务保留 `controls` 字段以兼容已有读者。其他节点的成败不参与判定。
+- 用可控的 TCP、UDP 节点分别验证。对同一节点、同一配置，首次 OpenVPN 或隧道内 HTTPS 失败记为 `unknown`，第二次及后续连续失败记为 `failed`。一次成功即记为 `verified` 并清零。配置变化重新计数。上游再次列出节点不会清零实测失败次数，重复回传和基础设施异常不增加次数。断开 VPN、保留 WARP 时，隧道内 HTTPS 必须失败。
+- `consecutive_failures` 统计连续实测失败次数。`failure_round` 记录用于提前清理的连续 12 小时轮次起点。同一轮内多次失败可以改变实测状态，但只算一个清理轮次。升级时旧版单次失败先转为 `unknown`，历史 `unknown/control` 不追认为失败。
 - 在连续 48 小时试运行中，从首批 10 个逐步提高 `MAX_TARGETS_PER_RUN` 至 250。记录覆盖率、最早未测节点、冷启动、每批耗时、CPU、内存、KV 错误及工作区公网出站流量。每半小时 250 个名额，稳定后每半小时至少需要约 209 个不同节点完成实际尝试才能覆盖满池。
 - Render 单批出站达到 `PROBE_EGRESS_BYTES_PER_BATCH`（默认 2,350,000、最高 2,850,000 字节）时停止派发新节点。多用 150,000 字节后取消在途探测，并完成必要的结果回传。用 Render Metrics / Billing 的同期出站字节除以实际尝试数，按每日 10,000 次估算整月用量。根据工作区剩余额度和每批吞吐调整批次字节数及 `MAX_TARGETS_PER_RUN`，记录可持续覆盖。Hobby 额度为工作区共享，账单以 Render 为准。[Render 出站流量](https://render.com/docs/outbound-bandwidth)
 - 通过验收后设置 `VPN_PRUNE_ENABLED=true`。只有上游缺席满 24 小时、连续三个 12 小时轮次均有可累计失败的节点，才会因探测被提前清理。出现持续异常时将该变量改回 `false`，暂停提前清理。

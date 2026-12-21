@@ -63,7 +63,7 @@ version-discovery endpoint.
 
 The rolling pool retains absent observations for up to seven days and stores
 each configuration once by content hash. Render tries a full OpenVPN session for
-both TCP and UDP, then checks HTTPS inside the tunnel with a five-second deadline.
+both TCP and UDP (up to 15 seconds), then allows 10 seconds for DNS and HTTPS inside the tunnel.
 Use `--vpn-verified` to select current configurations verified in the last 12 hours.
 The trial keeps early pruning disabled.
 

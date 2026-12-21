@@ -77,20 +77,24 @@ Render uses usque and WARP HTTP/2 to connect to each endpoint. `vpn_probe` recor
 the protocol, source `render_warp`, configuration hash, outcome and stage, the
 most recent attempt and success timestamps, and OpenVPN/HTTPS timing. A verified
 result requires an OpenVPN tunnel and a certificate-validated empty HTTPS 204.
-Missing controls or infrastructure errors suppress failure accumulation.
+Render checks HTTPS 204 through usque before the batch and after each chunk.
+The first OpenVPN or HTTPS failure for a configuration is `unknown`. Two or
+more consecutive failures are `failed`. Success or a configuration change
+resets the count. Infrastructure errors do not count. The task retains
+`controls` for compatibility. Other nodes do not determine a node's status.
 
 Use `vpn_probe.attempted_at` for the most recent actual Render attempt and
 `vpn_probe.last_success_at` for the most recent successful Render check.
-`vpn_probe.checked_at` belongs to the retained result, so a successful result
-kept within the same 12-hour round can be older than the latest attempt.
+`vpn_probe.checked_at` belongs to the retained result.
 Probe timestamps appear when the next successful repository sync publishes the
 results. Both export commands display the last Render attempt and most recent
 VPN success for the selected configuration in UTC.
 
 When early pruning is enabled, a node is eligible after at least 24 hours of
-absence and valid failures in three consecutive 12-hour rounds. The latest
-source returning a node, a changed configuration, or a verified result resets
-failure history. Seven-day expiry and the 5,000-node pool cap also apply.
+absence and valid failures in three consecutive 12-hour rounds. The
+`failure_round` field records the beginning of this run of rounds. A listing
+upstream interrupts the pruning window while preserving the failure count
+for an unchanged configuration. Seven-day expiry and the 5,000-node cap still apply.
 
 An operator-authorized ten-pass local sweep publishes its evidence as
 `local_vpn_probe`. The result includes the frozen snapshot SHA, attempt and

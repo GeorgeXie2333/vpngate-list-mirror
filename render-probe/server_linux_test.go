@@ -21,19 +21,67 @@ import (
 	"time"
 )
 
-func TestGuardPerProtocol(t *testing.T) {
-	before := map[string]bool{"tcp": true, "udp": true}
-	after := map[string]bool{"tcp": true}
-	rows := []result{{ID: "accepted", Protocol: "tcp", Status: "failed"}, {Protocol: "udp", Status: "failed"}}
-	approved := guardFailures(rows, before, after)
-	if len(approved) != 1 || approved[0].ID != "accepted" {
-		t.Fatal("failed control affected the wrong protocol")
+func TestCheckFailuresIgnoresBatchFailureRate(t *testing.T) {
+	for _, protocol := range []string{"tcp", "udp"} {
+		for _, failed := range []int{8, 10} {
+			rows := make([]result, 10)
+			for i := range rows {
+				rows[i] = result{Protocol: protocol, Attempted: true, Status: "verified", Stage: "connected"}
+				if i < failed {
+					rows[i].Status, rows[i].Stage = "failed", "openvpn"
+				}
+			}
+			if got := checkFailures(rows, true); got != failed {
+				t.Fatalf("%s: got %d failures, want %d", protocol, got, failed)
+			}
+			if got := checkFailures(rows, false); got != 0 {
+				t.Fatal("unhealthy WARP must not count as a node failure")
+			}
+			for i, row := range rows {
+				if i < failed && (row.Status != "unknown" || row.Stage != "warp") {
+					t.Fatal("negative result survived failed WARP check")
+				}
+				if i >= failed && row.Status != "verified" {
+					t.Fatal("verified result lost during WARP outage")
+				}
+			}
+		}
 	}
-	for range 9 {
-		rows = append(rows, result{Protocol: "tcp", Status: "failed"})
+}
+
+func TestTunnelDeadlineAndReportBounds(t *testing.T) {
+	if openVPNBudget != 15*time.Second || warpHealthBudget != 5*time.Second || httpsBudget != 10*time.Second {
+		t.Fatal("unexpected probe budgets")
 	}
-	if len(guardFailures(rows, before, before)) != 1 {
-		t.Fatal("high TCP failure rate did not suppress TCP failures independently")
+	for _, tc := range []struct {
+		ok      bool
+		elapsed time.Duration
+		want    tunnelResult
+	}{
+		{true, 5001 * time.Millisecond, tunnelResult{true, 5001}},
+		{true, 10 * time.Second, tunnelResult{true, 10000}},
+		{true, 10*time.Second + time.Nanosecond, tunnelResult{false, 10000}},
+		{false, 7 * time.Second, tunnelResult{false, 7000}},
+	} {
+		if got := checkedTunnelResult(tc.ok, tc.elapsed); got != tc.want {
+			t.Fatalf("elapsed=%s ok=%v: got %+v, want %+v", tc.elapsed, tc.ok, got, tc.want)
+		}
+	}
+	for _, ms := range []int{5000, 5001, 10000, 10001} {
+		dir := t.TempDir()
+		body := fmt.Appendf(nil, `{"success":true,"https_ms":%d}`, ms)
+		if err := marker(dir, "result", body); err != nil {
+			t.Fatal(err)
+		}
+		connect := 12000
+		got := waitForTunnel(context.Background(), dir, &connect)
+		if ms <= 10000 {
+			if got.status != "verified" || got.httpsMS == nil || *got.httpsMS != ms {
+				t.Fatalf("valid result lost at %d ms: %+v", ms, got)
+			}
+		} else if got.status != "unknown" || got.stage != "resource" {
+			t.Fatalf("accepted an out-of-range tunnel result: %+v", got)
+		}
 	}
 }
 

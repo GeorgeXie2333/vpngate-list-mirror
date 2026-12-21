@@ -137,7 +137,7 @@ def observed(server, at, old=None):
             "config": {"path": path, **descriptor(body)}, "probe_targets": endpoints,
             "probe_reason": reason, "tcp_probe": probe}
     if same and "vpn_probe" in old:
-        row["vpn_probe"] = {**old["vpn_probe"], "consecutive_failures": 0, "failure_round": None}
+        row["vpn_probe"] = dict(old["vpn_probe"])
     if same and "local_vpn_probe" in old:
         row["local_vpn_probe"] = old["local_vpn_probe"]
     return row, path, body

@@ -35,6 +35,21 @@ def batch(row, instant, status, *, attempted=True, config=HASH):
 
 
 class RenderProbeTests(unittest.TestCase):
+    def test_render_https_timing_round_trip(self):
+        for milliseconds in (5000, 5001, 10000, 10001):
+            with self.subTest(https_ms=milliseconds):
+                row = node(1)
+                report = batch(row, NOW, "verified")
+                report["results"][0].update(connect_ms=12000, https_ms=milliseconds)
+                summary = merge({row["id"]: row}, [report], {}, timestamp(NOW), False)
+                if milliseconds <= 10000:
+                    self.assertEqual(summary["render_batches_applied"], 1)
+                    self.assertEqual(row["vpn_probe"]["https_ms"], milliseconds)
+                    verify_state(row, timestamp(NOW))
+                else:
+                    self.assertEqual(summary["render_batches_invalid"], 1)
+                    self.assertNotIn("vpn_probe", row)
+
     def test_local_sweep_uses_its_own_state_and_only_prunes_confirmed_absent_nodes(self):
         old, current, recently_reached = (node(i) for i in range(3))
         current["present_in_latest_source"] = True
@@ -168,12 +183,123 @@ class RenderProbeTests(unittest.TestCase):
         self.assertEqual(row["vpn_probe"]["consecutive_failures"], 0)
         self.assertEqual(coverage(nodes.values(), timestamp(at))["attempted_12h"], 0)
 
-    def test_late_success_wins_in_same_round(self):
+    def test_consecutive_failures_use_attempts_not_rounds_or_batch_rate(self):
+        for protocol in ("tcp", "udp"):
+            row = node(1, protocol)
+            row["present_in_latest_source"] = True
+            nodes, processed = {row["id"]: row}, {}
+            for i, (raw, expected, streak) in enumerate((
+                ("verified", "verified", 0),
+                ("failed", "unknown", 1),
+                ("failed", "failed", 2),
+                ("failed", "failed", 3),
+                ("verified", "verified", 0),
+                ("failed", "unknown", 1),
+            )):
+                at = NOW + timedelta(minutes=30 * i)
+                result = batch(row, at, raw)
+                if raw == "failed" and i % 2 == 0:
+                    result["results"][0].update(stage="https", connect_ms=1000, https_ms=10000)
+                merge(nodes, [result], processed, timestamp(at), True)
+                probe = row["vpn_probe"]
+                self.assertEqual((probe["status"], probe["consecutive_failures"]), (expected, streak))
+                self.assertEqual(probe["checked_at"], timestamp(at))
+                self.assertEqual(probe["stage"], result["results"][0]["stage"])
+                self.assertIn(row["id"], nodes)
+                verify_state(row, timestamp(at))
+
+    def test_stale_duplicate_and_warp_outage_do_not_count(self):
         row = node(0)
         nodes, processed = {row["id"]: row}, {}
-        late = NOW + timedelta(minutes=30)
-        merge(nodes, [batch(row, late, "failed")], processed, timestamp(late), False)
-        merge(nodes, [batch(row, NOW, "verified")], processed, timestamp(late), False)
+        later = NOW + timedelta(minutes=30)
+        merge(nodes, [batch(row, NOW, "failed")], processed, timestamp(NOW), True)
+        for result in (batch(row, NOW, "failed"), batch(row, NOW - timedelta(minutes=30), "failed"),
+                       batch(row, later, "unknown", attempted=False), batch(row, later, "unknown")):
+            merge(nodes, [result], processed, timestamp(later), True)
+            self.assertEqual(row["vpn_probe"]["status"], "unknown")
+            self.assertEqual(row["vpn_probe"]["consecutive_failures"], 1)
+        at = later + timedelta(minutes=30)
+        merge(nodes, [batch(row, at, "failed")], processed, timestamp(at), True)
+        self.assertEqual(row["vpn_probe"]["status"], "failed")
+        self.assertEqual(row["vpn_probe"]["consecutive_failures"], 2)
+        self.assertIn(row["id"], nodes)
+
+    def test_success_resets_streak_and_stale_failure_cannot_reopen_it(self):
+        row = node(0)
+        nodes, processed = {row["id"]: row}, {}
+        later = NOW + timedelta(minutes=30)
+        results = [batch(row, later, "verified"), batch(row, NOW, "failed"), batch(row, later, "failed")]
+        merge(nodes, results, processed, timestamp(later), False)
+        merge(nodes, [batch(row, NOW, "failed")], processed, timestamp(later), False)
         self.assertEqual(row["vpn_probe"]["status"], "verified")
-        self.assertEqual(row["vpn_probe"]["attempted_at"], timestamp(late))
         self.assertEqual(row["vpn_probe"]["consecutive_failures"], 0)
+        self.assertIsNone(row["vpn_probe"]["failure_round"])
+
+    def test_late_success_does_not_mask_a_more_recent_failure(self):
+        row = node(0)
+        nodes = {row["id"]: row}
+        later = NOW + timedelta(minutes=30)
+        merge(nodes, [batch(row, later, "failed")], {}, timestamp(later), False)
+        merge(nodes, [batch(row, NOW, "verified")], {}, timestamp(later), False)
+        self.assertEqual(row["vpn_probe"]["last_success_at"], timestamp(NOW))
+        self.assertEqual(row["vpn_probe"]["status"], "unknown")
+        self.assertEqual(row["vpn_probe"]["attempted_at"], timestamp(later))
+        self.assertEqual(row["vpn_probe"]["consecutive_failures"], 1)
+
+    def test_success_blocks_pruning_in_its_round_but_not_the_next_failure(self):
+        row = node(0)
+        nodes = {row["id"]: row}
+        merge(nodes, [batch(row, NOW, "verified")], {}, timestamp(NOW), True)
+        for h in (1, 2, 12, 24, 36):
+            at = NOW + timedelta(hours=h)
+            merge(nodes, [batch(row, at, "failed")], {}, timestamp(at), True)
+            self.assertEqual(row["id"] in nodes, h < 36)
+            self.assertEqual(row["vpn_probe"]["status"], "unknown" if h == 1 else "failed")
+
+    def test_new_config_and_legacy_failures(self):
+        row = node(0)
+        nodes = {row["id"]: row}
+        merge(nodes, [batch(row, NOW, "failed")], {}, timestamp(NOW), False)
+        for count in (0, 1):
+            row["vpn_probe"].update(status="failed", consecutive_failures=count,
+                                    failure_round=None if not count else 1)
+            merge(nodes, [], {}, timestamp(NOW), False)
+            self.assertEqual(row["vpn_probe"]["status"], "unknown")
+            self.assertEqual(row["vpn_probe"]["consecutive_failures"], 1)
+        row["openvpn_config_sha256"] = "b" * 64
+        later = NOW + timedelta(minutes=30)
+        new = batch(row, later, "failed", config="b" * 64)
+        merge(nodes, [new], {}, timestamp(later), False)
+        self.assertEqual(row["vpn_probe"]["consecutive_failures"], 1)
+        self.assertEqual(row["vpn_probe"]["status"], "unknown")
+        verify_state(row, timestamp(later))
+
+    def test_retries_do_not_accelerate_pruning(self):
+        row = node(0)
+        nodes = {row["id"]: row}
+        for h in (0, 1, 2, 12, 36, 48, 60):
+            at = NOW + timedelta(hours=h)
+            merge(nodes, [batch(row, at, "failed")], {}, timestamp(at), True)
+            self.assertEqual(row["id"] in nodes, h != 60)
+            if h:
+                self.assertEqual(row["vpn_probe"]["status"], "failed")
+
+    def test_upstream_listing_preserves_streak_and_public_fields(self):
+        pool = build_pool(source(), timestamp(NOW))
+        row = parse_json(pool.files["pool/servers.json"])["servers"][0]
+        public_keys = set(row)
+        for i, expected in enumerate(("unknown", "failed", "verified", "unknown"), 1):
+            at = NOW + timedelta(minutes=i * 30)
+            check = batch(row, at, "verified" if expected == "verified" else "failed",
+                          config=row["openvpn_config_sha256"])
+            pool = build_pool(source(), timestamp(at), previous=pool.files, batches=[check])
+            row = parse_json(pool.files["pool/servers.json"])["servers"][0]
+            self.assertTrue(row["present_in_latest_source"])
+            self.assertEqual(set(row), public_keys | {"vpn_probe"})
+            self.assertEqual(row["vpn_probe"]["status"], expected)
+            keys = {"protocol", "probe_source", "config_sha256", "status", "stage", "checked_at",
+                    "connect_ms", "https_ms", "consecutive_failures", "failure_round", "attempted_at"}
+            if i >= 3:
+                keys.add("last_success_at")
+            self.assertEqual(set(row["vpn_probe"]), keys)
+            verify_pool(pool.index("a" * 40, timestamp(at), timestamp(at), RUN_URL), pool.files)

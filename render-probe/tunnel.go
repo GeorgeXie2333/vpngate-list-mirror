@@ -18,7 +18,8 @@ import (
 )
 
 const checkURL = "https://cp.cloudflare.com/generate_204"
-const httpsBudget = 5 * time.Second
+const httpsBudget = 10 * time.Second
+const maxHTTPSMillis = int(httpsBudget / time.Millisecond)
 
 func httpsCheck(ctx context.Context, dial func(context.Context, string, string) (net.Conn, error)) bool {
 	transport := &http.Transport{DialContext: dial, DisableKeepAlives: true, DisableCompression: true}
@@ -78,6 +79,13 @@ func (t packetTunnel) SetInbound(handle func([]byte)) func() {
 type tunnelResult struct {
 	Success bool `json:"success"`
 	Millis  int  `json:"https_ms"`
+}
+
+func checkedTunnelResult(ok bool, elapsed time.Duration) tunnelResult {
+	return tunnelResult{
+		Success: ok && elapsed <= httpsBudget,
+		Millis:  min(maxHTTPSMillis, int(elapsed.Milliseconds())),
+	}
 }
 
 func marker(dir, name string, data []byte) error {
@@ -149,6 +157,6 @@ func runTunnel() error {
 	}
 	ok := httpsCheck(ctx, dial)
 	elapsed := time.Since(start)
-	body, _ := json.Marshal(tunnelResult{Success: ok && elapsed <= httpsBudget, Millis: min(5000, int(elapsed.Milliseconds()))})
+	body, _ := json.Marshal(checkedTunnelResult(ok, elapsed))
 	return marker(dir, "result", body)
 }

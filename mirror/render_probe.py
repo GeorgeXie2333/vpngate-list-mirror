@@ -91,7 +91,7 @@ def verify_task(task, rows, fetched_at, slot):
             seen.add(row["id"])
 
 
-def check_result(result):
+def check_result(result, *, https_limit=10_000):
     require(isinstance(result, dict) and NODE.fullmatch(result["id"]) and
             digest(result["config_sha256"]) and result["protocol"] in PROTOCOLS, "Invalid VPN probe identity")
     status, stage = result["status"], result["stage"]
@@ -100,7 +100,7 @@ def check_result(result):
     require(status == "unknown" or result["attempted"], "Missing VPN attempt")
     require((stage == "connected") == (status == "verified") and
             (status != "failed" or stage in {"openvpn", "https"}), "Invalid VPN probe stage")
-    for key, limit in (("connect_ms", 15000), ("https_ms", 5000)):
+    for key, limit in (("connect_ms", 15000), ("https_ms", https_limit)):
         if result[key] is not None:
             integer(result[key], 0, limit, "Invalid VPN timing")
     require(status != "verified" or (result["connect_ms"] is not None and result["https_ms"] is not None),
@@ -109,7 +109,7 @@ def check_result(result):
 
 
 def check_local_result(result):
-    checked = check_result(result)
+    checked = check_result(result, https_limit=5000)
     for name in ("attempts", "successes", "confirmed_failures"):
         integer(result[name], 0, 10, f"Invalid local probe {name}")
     require(result["successes"] + result["confirmed_failures"] <= result["attempts"] and
@@ -131,7 +131,80 @@ def check_local_result(result):
     return checked
 
 
+def _prune_round(at):
+    return int(at.timestamp()) // int(WINDOW.total_seconds())
+
+
+def _apply_render_result(node, result, at):
+    """Return whether this new failure completes three absent 12-hour rounds."""
+    old = current_probe(node)
+    checked = result["checked_at"]
+    status = result["status"]
+    previous = old.get("checked_at", "")
+    # A retransmission, or the old provisional/final pair, is a single attempt.
+    # The first failure is published as unknown, so compare its stage too.
+    if checked < previous or checked < (old.get("attempted_at") or ""):
+        # A late success still belongs in history, but cannot replace a
+        # newer observation or erase a later failure.
+        if status == "verified" and checked > (old.get("last_success_at") or ""):
+            old["last_success_at"] = checked
+        return False
+    if checked == previous:
+        if old["status"] == "verified" or status == "unknown":
+            return False
+        if status == "failed" and old["stage"] in {"openvpn", "https"}:
+            return False
+
+    probe = dict(old)
+    if result["attempted"]:
+        probe["attempted_at"] = checked
+    failures = old.get("consecutive_failures", 0)
+    first_round = old.get("failure_round")
+    prune_candidate = False
+    if status == "verified":
+        probe["last_success_at"] = checked
+        failures, first_round = 0, None
+    elif status == "failed":
+        # Count actual attempts, including retries within the same round and
+        # nodes still advertised upstream. Pruning has a separate time guard.
+        failures = min(failures + 1, 10000)
+        status = "failed" if failures >= 2 else "unknown"
+        round_id = _prune_round(at)
+        if (first_round is None or node["present_in_latest_source"] or previous <= node["last_seen_at"]
+                or old["stage"] not in {"openvpn", "https"}
+                or _prune_round(parse_utc(previous)) < round_id - 1):
+            first_round = round_id
+        # A success in any of the three rounds still vetoes early deletion.
+        success = probe.get("last_success_at")
+        prune_candidate = (round_id - first_round >= 2 and
+                           (not success or _prune_round(parse_utc(success)) < round_id - 2))
+    elif old.get("attempted_at"):
+        # Infrastructure errors are not observations of the VPN. Preserve
+        # the last verdict and its timestamp, including for legacy progress.
+        node["vpn_probe"] = probe
+        return False
+
+    probe.update({key: result[key] for key in
+                  ("config_sha256", "protocol", "stage", "checked_at", "connect_ms", "https_ms")})
+    probe.update(status=status, probe_source="render_warp", consecutive_failures=failures, failure_round=first_round)
+    node["vpn_probe"] = probe
+    return prune_candidate
+
+
+def _normalize_single_failures(nodes):
+    # Older publishers marked a single failure as failed and only counted
+    # failures for absent nodes. Never infer a failure from unknown/control.
+    for node in nodes.values():
+        probe = current_probe(node)
+        if probe.get("status") == "failed" and probe["consecutive_failures"] < 2:
+            probe["status"] = "unknown"
+            if not probe["consecutive_failures"]:
+                probe["consecutive_failures"] = 1
+                probe["failure_round"] = _prune_round(parse_utc(probe["checked_at"]))
+
+
 def merge(nodes, batches, processed, fetched_at, prune, local_sweep=None):
+    _normalize_single_failures(nodes)
     now = parse_utc(fetched_at)
     events = []
     invalid = applied = local_applied = 0
@@ -183,36 +256,10 @@ def merge(nodes, batches, processed, fetched_at, prune, local_sweep=None):
                 if result["status"] == "failed":
                     local_to_prune.add(result["id"])
             continue
-        old = current_probe(node)
-        time = result["checked_at"]
-        status = result["status"]
-        previous_at = old.get("checked_at") or ""
-        probe = dict(old)
-        if result["attempted"] and time > (old.get("attempted_at") or ""):
-            probe["attempted_at"] = time
-        if status == "verified" and time > (old.get("last_success_at") or ""):
-            probe["last_success_at"] = time
-        round_id = int(at.timestamp()) // int(WINDOW.total_seconds())
-        last_failure = old.get("failure_round")
-        failures = old.get("consecutive_failures", 0)
-        success = probe.get("last_success_at")
-        same_round_success = success and int(parse_utc(success).timestamp()) // int(WINDOW.total_seconds()) >= round_id
-        if status == "verified" and (last_failure is None or round_id >= last_failure):
-            failures, last_failure = 0, None
-        if (status == "failed" and not same_round_success and not node["present_in_latest_source"] and
-                at >= parse_utc(node["last_seen_at"]) and (last_failure is None or round_id > last_failure)):
-            failures = failures + 1 if last_failure == round_id - 1 else 1
-            last_failure = round_id
+        if _apply_render_result(node, result, at):
             eligible_to_prune.add(result["id"])
-        probe.update(consecutive_failures=failures, failure_round=last_failure)
-        older_success = (status == "verified" and previous_at and old["status"] != "verified" and
-                         int(parse_utc(previous_at).timestamp()) // int(WINDOW.total_seconds()) == round_id)
-        newer = time > previous_at or (time == previous_at and rank[status] > rank[old["status"]])
-        if older_success or (newer and (status == "verified" or not same_round_success)):
-            probe.update({key: result[key] for key in
-                          ("config_sha256", "protocol", "status", "stage", "checked_at", "connect_ms", "https_ms")})
-            probe["probe_source"] = "render_warp"
-        node["vpn_probe"] = probe
+        elif result["status"] == "verified":
+            eligible_to_prune.discard(result["id"])
 
     removed = 0
     if prune:

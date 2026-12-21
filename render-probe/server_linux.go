@@ -34,6 +34,8 @@ const (
 	batchLimit  = 250
 	chunkLimit  = 50
 	batchBudget = 13 * time.Minute
+	// Keep the outer WARP health check independent of the in-tunnel deadline.
+	warpHealthBudget = 5 * time.Second
 	// 1,488 half-hours in a 31-day month. Leave room for control checks,
 	// in-flight sessions, callbacks, idle traffic, and workspace usage.
 	defaultEgressBytes = 2_350_000
@@ -222,7 +224,7 @@ func (s *service) probe(ctx context.Context, commit string, node target) (row re
 }
 
 func warpHealthy(ctx context.Context) bool {
-	ctx, cancel := context.WithTimeout(ctx, httpsBudget)
+	ctx, cancel := context.WithTimeout(ctx, warpHealthBudget)
 	defer cancel()
 	dialer, err := proxy.SOCKS5("tcp", socksAddress, nil, &net.Dialer{})
 	if err != nil {
@@ -270,41 +272,21 @@ func (s *service) runSet(ctx context.Context, commit string, nodes []target, can
 	return slices.DeleteFunc(results, func(row result) bool { return row.ID == "" })
 }
 
-func successfulControls(rows []result) map[string]bool {
-	pass := make(map[string]bool)
-	for _, row := range rows {
-		if row.Status == "verified" {
-			pass[row.Protocol] = true
+// The WARP check is independent of the nodes being tested. A failed check
+// makes negative observations inconclusive, even if OpenVPN timed out.
+func checkFailures(rows []result, warpOK bool) int {
+	count := 0
+	for i := range rows {
+		if rows[i].Status != "failed" {
+			continue
 		}
-	}
-	return pass
-}
-
-func logControls(slot int64, phase string, rows []result) {
-	for _, row := range rows {
-		log.Printf("slot=%d control_phase=%s protocol=%s status=%s stage=%s", slot, phase, row.Protocol, row.Status, row.Stage)
-	}
-}
-
-func guardFailures(rows []result, before, after map[string]bool) []result {
-	count, failures := map[string]int{}, map[string]int{}
-	for _, row := range rows {
-		if row.Status != "unknown" {
-			count[row.Protocol]++
-			if row.Status == "failed" {
-				failures[row.Protocol]++
-			}
+		if !warpOK {
+			rows[i].Status, rows[i].Stage = "unknown", "warp"
+			continue
 		}
+		count++
 	}
-	var confirmed []result
-	for _, row := range rows {
-		protocol := row.Protocol
-		if row.Status == "failed" && before[protocol] && after[protocol] &&
-			(count[protocol] < 10 || 5*failures[protocol] < 4*count[protocol]) {
-			confirmed = append(confirmed, row)
-		}
-	}
-	return confirmed
+	return count
 }
 
 func (s *service) run(job request) {
@@ -409,49 +391,34 @@ func (s *service) run(job request) {
 		return
 	}
 
-	controls := s.runSet(probeContext, job.Commit, work.Controls, nil)
-	logControls(job.Slot, "before", controls)
-	before := successfulControls(controls)
+	// The initial SOCKS/HTTPS 204 above is the preflight for the first chunk.
+	// Each following chunk needs a healthy path as well. Keep the controls
+	// in the task format for compatibility, but never gate on other VPNs.
 	var observed []result
+	failures := 0
 	for chunk := range slices.Chunk(work.Targets, chunkLimit) {
 		if !canStart() {
 			break
 		}
-		// Reserve time to publish buffered progress and recheck the controls.
+		// Leave time to check WARP and publish the final partial chunk.
 		workContext, finish := context.WithDeadline(probeContext, start.Add(batchBudget-35*time.Second))
-		if !waitForWarp(workContext) {
+		if !ok && !waitForWarp(workContext) {
 			finish()
 			break
 		}
 		rows := s.runSet(workContext, job.Commit, chunk, canStart)
 		finish()
-		observed = append(observed, rows...)
-		progress := slices.Clone(rows)
-		for i := range progress {
-			if progress[i].Status == "failed" {
-				progress[i].Status, progress[i].Stage = "unknown", "control"
-			}
-		}
-		if len(progress) > 0 && !s.send(ctx, start, progress) {
+		if len(rows) == 0 {
 			break
 		}
-	}
-	var confirmed []result
-	var after map[string]bool
-	if len(observed) > 0 && probeContext.Err() == nil && warpHealthy(probeContext) {
-		controls = s.runSet(probeContext, job.Commit, work.Controls, nil)
-		logControls(job.Slot, "after", controls)
-		after = successfulControls(controls)
-		if probeContext.Err() == nil {
-			confirmed = guardFailures(observed, before, after)
+		ok = warpHealthy(probeContext)
+		failures += checkFailures(rows, ok)
+		observed = append(observed, rows...)
+		if !s.send(ctx, start, rows) {
+			break
 		}
 	}
 	stopProbes()
-	for chunk := range slices.Chunk(confirmed, chunkLimit) {
-		if !s.send(ctx, start, chunk) {
-			break
-		}
-	}
 	attempted, verified := map[string]int{}, map[string]int{}
 	for _, row := range observed {
 		if row.Attempted {
@@ -461,10 +428,9 @@ func (s *service) run(job request) {
 			verified[row.Protocol]++
 		}
 	}
-	log.Printf("slot=%d planned=%d attempted=%d verified=%d eligible_failures=%d elapsed_ms=%d tcp_attempted=%d udp_attempted=%d tcp_verified=%d udp_verified=%d tcp_control=%t udp_control=%t",
+	log.Printf("slot=%d planned=%d attempted=%d verified=%d eligible_failures=%d elapsed_ms=%d tcp_attempted=%d udp_attempted=%d tcp_verified=%d udp_verified=%d",
 		job.Slot, len(work.Targets), attempted["tcp"]+attempted["udp"], verified["tcp"]+verified["udp"],
-		len(confirmed), time.Since(start).Milliseconds(), attempted["tcp"], attempted["udp"], verified["tcp"], verified["udp"],
-		before["tcp"] && after["tcp"], before["udp"] && after["udp"])
+		failures, time.Since(start).Milliseconds(), attempted["tcp"], attempted["udp"], verified["tcp"], verified["udp"])
 }
 
 // Container interface statistics include WARP traffic and HTTPS control traffic.

@@ -161,7 +161,7 @@ func waitForTunnel(ctx context.Context, dir string, connectMS *int) sessionResul
 		body, err := os.ReadFile(filepath.Join(dir, "result"))
 		if err == nil {
 			var report tunnelResult
-			if json.Unmarshal(body, &report) != nil || report.Millis < 0 || report.Millis > 5000 {
+			if json.Unmarshal(body, &report) != nil || report.Millis < 0 || report.Millis > maxHTTPSMillis {
 				return result
 			}
 			result.httpsMS = &report.Millis
