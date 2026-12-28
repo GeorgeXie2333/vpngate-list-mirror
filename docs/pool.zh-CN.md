@@ -75,7 +75,10 @@ Render 任务，节点描述配置文件。路径相对仓库根目录，全部�
 Render 通过 usque 和 WARP HTTP/2 建立 OpenVPN 会话。`vpn_probe` 记录协议、出口
 `render_warp`、配置哈希、结果与阶段、最近尝试与成功时间，以及 OpenVPN、HTTPS 耗时。
 每批先经 usque 检查公网 HTTPS 204，每个分片完成后再检查一次。健康检查与节点均走
-IPv4，DNS 查询留在 WARP 内，每次重启交替使用两个首选解析器。隧道内通过证书校验
+IPv4，DNS 查询留在 WARP 内，每次重启交替使用两个首选解析器。外层检查在同一个
+5 秒预算内优先访问 Cloudflare，失败后经同一 SOCKS 代理尝试
+`https://www.google.com/generate_204`，两者都要求有效的 TLS 证书和空正文 204。
+节点验证仍只访问原有 Cloudflare 地址。隧道内通过证书校验
 并收到空正文的 HTTPS 204 才记为成功。相同配置首次失败记为 `unknown`，连续两次
 及以上记为 `failed`。成功或配置变更重置计数。基础设施故障不计入失败。
 `controls` 字段保留，其他节点的探测结果不影响判定。

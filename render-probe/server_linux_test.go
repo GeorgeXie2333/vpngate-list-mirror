@@ -21,6 +21,47 @@ import (
 	"time"
 )
 
+func TestWarpPathRequiresOneStrictCheckWithinSharedDeadline(t *testing.T) {
+	for _, tc := range []struct {
+		first, second string
+		good          bool
+		calls         int
+	}{
+		{"ok", "transport", true, 1},
+		{"http_403", "ok", true, 2},
+		{"timeout", "ok", true, 2},
+		{"invalid_204", "http_302", false, 2},
+		{"socks_timeout", "transport", false, 2},
+	} {
+		calls := 0
+		ok := checkWarpPath(t.Context(), 1, func(ctx context.Context, url string) string {
+			calls++
+			deadline, bounded := ctx.Deadline()
+			if !bounded || time.Until(deadline) > warpHealthBudget {
+				t.Fatal("unbounded check")
+			}
+			if calls == 1 {
+				if url != checkURL || time.Until(deadline) > warpHealthBudget/2 {
+					t.Fatal("unexpected primary")
+				}
+				return tc.first
+			}
+			if url != backupWarpCheckURL || url == checkURL {
+				t.Fatal("unexpected backup")
+			}
+			return tc.second
+		})
+		if ok != tc.good || calls != tc.calls {
+			t.Fatalf("got %v/%d for %+v", ok, calls, tc)
+		}
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if checkWarpPath(ctx, 1, func(context.Context, string) string { t.Fatal("checked after cancellation"); return "ok" }) {
+		t.Fatal("cancelled check passed")
+	}
+}
+
 func TestCheckFailuresIgnoresBatchFailureRate(t *testing.T) {
 	for _, protocol := range []string{"tcp", "udp"} {
 		for _, failed := range []int{8, 10} {

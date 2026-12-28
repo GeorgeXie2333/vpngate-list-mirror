@@ -224,8 +224,6 @@ func (s *service) probe(ctx context.Context, commit string, node target) (row re
 }
 
 func warpHealthy(ctx context.Context, slot int64) bool {
-	ctx, cancel := context.WithTimeout(ctx, warpHealthBudget)
-	defer cancel()
 	dialer, err := proxy.SOCKS5("tcp", socksAddress, nil, &net.Dialer{})
 	if err != nil {
 		return false
@@ -234,26 +232,51 @@ func warpHealthy(ctx context.Context, slot int64) bool {
 	if !ok {
 		return false
 	}
-	// net/http may detach the dial from the request to reuse a connection.
-	// This one-shot SOCKS handshake must end with its own health check.
-	var connected atomic.Bool
-	start := time.Now()
-	healthy := httpsCheck(ctx, func(_ context.Context, network, addr string) (net.Conn, error) {
-		conn, err := contextDialer.DialContext(ctx, network, addr)
-		if err == nil {
-			connected.Store(true)
+	return checkWarpPath(ctx, slot, func(ctx context.Context, address string) string {
+		var connected atomic.Bool
+		// Bind even detached net/http dials to this one-shot SOCKS check.
+		transport := &http.Transport{DisableKeepAlives: true, DisableCompression: true,
+			DialContext: func(_ context.Context, network, addr string) (net.Conn, error) {
+				conn, err := contextDialer.DialContext(ctx, network, addr)
+				if err == nil {
+					connected.Store(true)
+				}
+				return conn, err
+			}}
+		defer transport.CloseIdleConnections()
+		result := check204(ctx, address, transport)
+		if !connected.Load() {
+			return "socks_" + result
 		}
-		return conn, err
+		return result
 	})
-	// Suppress the expected first poll before usque has bound its listener.
-	if !healthy && (connected.Load() || time.Since(start) >= time.Second) {
-		stage := "socks"
-		if connected.Load() {
-			stage = "https"
-		}
-		log.Printf("slot=%d warp_health_failed=%s elapsed_ms=%d", slot, stage, time.Since(start).Milliseconds())
+}
+
+// This fallback checks only the outer WARP path. The inner VPN verifier
+// keeps its single original HTTPS target and the same strict TLS policy.
+const backupWarpCheckURL = "https://www.google.com/generate_204"
+
+func checkWarpPath(ctx context.Context, slot int64, check func(context.Context, string) string) bool {
+	ctx, cancel := context.WithTimeout(ctx, warpHealthBudget)
+	defer cancel()
+	if ctx.Err() != nil {
+		return false
 	}
-	return healthy
+	start := time.Now()
+	first, stop := context.WithTimeout(ctx, warpHealthBudget/2)
+	primary := check(first, checkURL)
+	stop()
+	if primary == "ok" {
+		return ctx.Err() == nil
+	}
+	if ctx.Err() != nil {
+		return false
+	}
+	backup := check(ctx, backupWarpCheckURL)
+	if primary != "socks_transport" || backup != "socks_transport" || time.Since(start) >= time.Second {
+		log.Printf("slot=%d warp_primary=%s warp_backup=%s elapsed_ms=%d", slot, primary, backup, time.Since(start).Milliseconds())
+	}
+	return backup == "ok" && ctx.Err() == nil
 }
 
 func (s *service) runSet(ctx context.Context, commit string, nodes []target, canStart func() bool) []result {

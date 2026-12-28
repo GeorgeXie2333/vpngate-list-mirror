@@ -88,7 +88,11 @@ most recent attempt and success timestamps, and OpenVPN/HTTPS timing. A verified
 result requires an OpenVPN tunnel and a certificate-validated empty HTTPS 204.
 Render checks HTTPS 204 through usque before the batch and after each chunk.
 The health check uses the same IPv4 path as the nodes. DNS stays inside
-WARP, with a different primary resolver on each restart.
+WARP, with a different primary resolver on each restart. If Cloudflare's
+HTTPS 204 endpoint fails, the outer check also tries Google's
+`https://www.google.com/generate_204` over the same SOCKS proxy within the
+same five seconds. Both require trusted TLS and an empty 204. Only the
+original Cloudflare endpoint can verify a node inside OpenVPN.
 The first OpenVPN or HTTPS failure for a configuration is `unknown`. Two or
 more consecutive failures are `failed`. Success or a configuration change
 resets the count. Infrastructure errors do not count. The task retains
