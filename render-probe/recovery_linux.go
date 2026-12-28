@@ -22,7 +22,8 @@ func (s *service) reserve(job request) *slotRun {
 	if s.busy {
 		return nil
 	}
-	if s.current == nil || job.Slot > s.current.job.Slot {
+	if s.current == nil || job.Slot > s.current.job.Slot ||
+		(job.Slot == s.current.job.Slot && job.Tick > s.current.job.Tick) {
 		s.current = &slotRun{job: job, done: make(map[string]bool)}
 	}
 	run := s.current

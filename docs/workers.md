@@ -5,7 +5,7 @@
 | Worker | Wrangler configuration | Schedule in UTC |
 | --- | --- | --- |
 | `vgate-list-update` | `wrangler.sync.jsonc` | `29,59 * * * *` dispatches the GitHub publication workflow |
-| `vgate-tcp-probe-0` | `wrangler.render.jsonc` | `5,14,35,44 * * * *` dispatches the hash-checked task reference to Render and serves the authenticated KV inbox |
+| `vgate-tcp-probe-0` | `wrangler.render.jsonc` | `5,14,24,35,44,54 * * * *` dispatches the hash-checked task reference to Render and serves the authenticated KV inbox |
 | `vgate-tcp-probe-1` | `wrangler.retired.jsonc` | No cron. Its previous URL responds with HTTP 410 |
 
 Each half hour has a primary wake and a backup nine minutes later. The backup
@@ -15,6 +15,23 @@ missing, the running service suppresses duplicates and resumes unfinished work
 using the same byte budget. A container restart can lose partial progress.
 Deploy the Render image before enabling this schedule. Roll back the schedule
 first. To update the dispatcher alone, deploy only `wrangler.render.jsonc`.
+
+### One-time pool sweep
+
+Minutes 24 and 54 only do work during a sweep. To start one, a maintainer
+writes the 40-character commit containing a recent published `pool/latest.json`
+to the existing `RESULTS` key `sweep/active` with a six-hour TTL. Use the
+index commit, one commit after the data it points to. There is no public HTTP
+trigger. Removing the key stops further sweep dispatches.
+
+Each tick selects up to 250 nodes from this fixed catalog on the same service,
+within the usual per-run time and traffic limits. Previously verified nodes
+go first. Each result fragment carries its original catalog positions in KV
+metadata so progress survives a restart. Retry interrupted nodes after untouched
+nodes, keeping unsupported profiles separate. The regular sync publishes
+matching results every half hour and ignores removed nodes and changed profiles.
+Normal scheduling resumes after completion, key expiration or eight hours of
+catalog age.
 
 Use Wrangler from the `workers` directory. Log in to the workspace that owns the
 Workers and its shared `RESULTS` namespace. Forks must set their own repository,

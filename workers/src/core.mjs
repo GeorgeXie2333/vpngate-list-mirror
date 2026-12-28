@@ -57,6 +57,55 @@ async function authorized(request, secret) {
   return difference === 0;
 }
 
+// Admins can pin one published index via KV. The public HTTP API cannot
+// create a sweep, choose endpoints or redirect the authenticated trigger.
+async function sweepTask(repo, store, read, now, millis, slot) {
+  const pin = await store?.get("sweep/active").catch(() => null);
+  if (!pin || !SHA.test(pin)) return null;
+  const index = parse(await read(`https://raw.githubusercontent.com/${repo}/${pin}/pool/latest.json`, 65536));
+  const fetched = stamp(index.source_fetched_at), count = index.server_count;
+  if (now - fetched > 8 * 3600000 || fetched > now + 300000) return null;
+  const path = "pool/servers.json", file = index.files?.[path];
+  assert(index.kind === "vpngate-pool" && index.schema_version === 1 && SHA.test(index.data_commit) &&
+    Number.isInteger(count) && count >= 1 && count <= 5000 && HEX.test(file?.sha256) &&
+    Number.isSafeInteger(file.bytes) && file.bytes > 0 && file.bytes <= 16777216, "Invalid sweep index");
+  // The immutable KV result and its progress metadata are written together.
+  // 0 untouched, 1 attempted, 2 retry after untouched rows, 3 unsupported.
+  const states = new Uint8Array(count);
+  for (let round = roundOf(fetched); round <= roundOf(now); round++) {
+    let cursor;
+    do {
+      const page = await store.list({prefix: `results/${round}/`, cursor, limit: 1000});
+      for (const {metadata: m} of page.keys) {
+        if (m?.sweep !== index.data_commit) continue;
+        for (const i of m.retry) if (!states[i]) states[i] = 2;
+        for (const i of m.unsupported) if (states[i] !== 1) states[i] = 3;
+        for (const i of m.attempted) states[i] = 1;
+      }
+      cursor = page.list_complete ? undefined : page.cursor;
+    } while (cursor);
+  }
+  if (!states.includes(0) && !states.includes(2)) return null;
+  return {commit: index.data_commit, slot, tick: Math.floor(millis / 60000),
+    task: {path, bytes: file.bytes, sha256: file.sha256}, sweep: states.join("")};
+}
+
+function sweepMetadata(value) {
+  const {commit, indices} = value.render_sweep;
+  assert(SHA.test(commit) && Array.isArray(indices) && indices.length === value.results.length &&
+    new Set(indices).size === indices.length && indices.every(i => Number.isInteger(i) && i >= 0 && i < 5000),
+  "Invalid sweep positions");
+  const meta = {sweep: commit, attempted: [], retry: [], unsupported: [], verified: 0};
+  for (const [n, row] of value.results.entries()) {
+    if (row.attempted === true && (row.status === "verified" || row.status === "failed")) {
+      meta.attempted.push(indices[n]);
+      if (row.status === "verified") meta.verified++;
+    } else if (row.stage === "config") meta.unsupported.push(indices[n]);
+    else meta.retry.push(indices[n]);
+  }
+  return meta;
+}
+
 export async function dispatchRender(controller, env, {read = readBytes, fetcher = fetch, now = Date.now} = {}) {
   const millis = controller.scheduledTime;
   const repo = env.REPOSITORY, origin = new URL(env.RENDER_PROBE_URL);
@@ -65,6 +114,12 @@ export async function dispatchRender(controller, env, {read = readBytes, fetcher
     env.RENDER_TRIGGER_TOKEN.length >= 32, "Invalid Render dispatch configuration");
   assert(Math.abs(now() - millis) < 900000, "Stale Render schedule");
   const slot = Math.floor(millis / 1800000);
+  let sweep;
+  try { sweep = await sweepTask(repo, env.RESULTS, read, now(), millis, slot); }
+  catch { console.warn("sweep_index_or_progress_unavailable"); }
+  if (sweep) return postJob(origin, env, sweep, now, fetcher);
+  // Extra ticks are reserved for an explicitly armed, time-limited sweep.
+  if (Math.floor(millis / 60000) % 30 === 24) return {status: "sweep_idle", slot};
   // Do not reuse a stale branch pointer on the second wake-up. The plan
   // itself is still read by immutable commit and checked against the index.
   const index = parse(await read(`https://raw.githubusercontent.com/${repo}/main/pool/latest.json?tick=${millis}`, 65536));
@@ -82,7 +137,12 @@ export async function dispatchRender(controller, env, {read = readBytes, fetcher
   if (env.RESULTS && await env.RESULTS.get(`complete/${slot}/${task.sha256}`).catch(() => null) === "1") {
     return {status: "render_complete", slot};
   }
-  const body = JSON.stringify({commit: index.data_commit, slot, task});
+  return postJob(origin, env, {commit: index.data_commit, slot, task}, now, fetcher);
+}
+
+async function postJob(origin, env, job, now, fetcher) {
+  const {slot} = job;
+  const body = JSON.stringify(job);
   for (let attempt = 0; attempt < 2; attempt++) {
     if (Math.floor(now() / 1800000) !== slot) return {status: "expired_slot", slot};
     try {
@@ -90,7 +150,7 @@ export async function dispatchRender(controller, env, {read = readBytes, fetcher
         headers: {"Authorization": `Bearer ${env.RENDER_TRIGGER_TOKEN}`, "Content-Type": "application/json"},
         signal: AbortSignal.timeout(120000)});
       await response.body?.cancel();
-      if (response.status === 202) return {status: "render_accepted", slot};
+      if (response.status === 202) return {status: job.sweep ? "sweep_accepted" : "render_accepted", slot};
       if (response.status < 500 && response.status !== 429) return {status: "render_declined", slot, http_status: response.status};
     } catch {
       // A cold start or a lost response can be retried with the same slot.
@@ -108,7 +168,7 @@ export async function serve(request, env, now = Date.now) {
     const limit = 32768;
     if (!(Number(request.headers.get("Content-Length")) > 0) ||
         Number(request.headers.get("Content-Length")) > limit) return response({error: "invalid_length"}, 413);
-    let value, body;
+    let value, body, metadata;
     try {
       const reader = request.body.getReader(), bytes = new Uint8Array(limit);
       let offset = 0;
@@ -129,6 +189,7 @@ export async function serve(request, env, now = Date.now) {
           ![roundOf(now()), roundOf(now()) - 1, roundOf(now()) - 2].includes(value.round) ||
           !Array.isArray(value.results) || value.results.length < 1 || value.results.length > 50)
         return response({error: "invalid_batch"}, 400);
+      if (value.render_sweep !== undefined) metadata = sweepMetadata(value);
     } catch {
       return response({error: "invalid_batch"}, 400);
     }
@@ -136,7 +197,7 @@ export async function serve(request, env, now = Date.now) {
     // Retry the same immutable fragment on a lost acknowledgement.
     const current = await env.RESULTS.get(key);
     if (current !== null && current !== body) return response({error: "conflicting_batch"}, 409);
-    if (current === null) await env.RESULTS.put(key, body, {expirationTtl: 259200});
+    if (current === null) await env.RESULTS.put(key, body, {expirationTtl: 259200, ...(metadata && {metadata})});
     // Only the authenticated uploader can signal that the final fragment
     // has arrived. A missing hint must never invalidate a stored result.
     const complete = request.headers.get("X-Render-Complete");

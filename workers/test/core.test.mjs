@@ -68,7 +68,7 @@ test("expired Render task pointers never wake the service", async () => {
 
 test("two wakes per slot rescue a missing dispatch; only an authenticated final upload suppresses a repeat", async () => {
   const config = JSON.parse(readFileSync(new URL("../wrangler.render.jsonc", import.meta.url)));
-  assert.deepEqual(config.triggers.crons, ["5,14,35,44 * * * *"]);
+  assert.deepEqual(config.triggers.crons, ["5,14,24,35,44,54 * * * *"]);
   const store = new Map();
   const slot = Math.floor(now / 1800000);
   const key = "f".repeat(64);
@@ -105,6 +105,54 @@ test("two wakes per slot rescue a missing dispatch; only an authenticated final 
   assert.equal((await wake(14, () => assert.fail("old slot"), slot * 1800000 - 1)).status, "expired_slot");
   env.RESULTS.get = async () => { throw new Error("temporary KV outage"); };
   assert.equal((await wake(14, accepted)).status, "render_accepted");
+});
+
+test("a pinned sweep resumes from stored result positions, then yields to regular publication", async () => {
+  const pin = "a".repeat(40), commit = "b".repeat(40), tick = Date.parse("2026-09-01T00:24:00Z");
+  const file = {sha256: "e".repeat(64), bytes: 7000000};
+  const index = {kind: "vpngate-pool", schema_version: 1, server_count: 4, data_commit: commit,
+    source_fetched_at: iso(tick - 3600000), files: {"pool/servers.json": file}};
+  const token = "a".repeat(32);
+  const records = new Map();
+  const env = {REPOSITORY: "demo/pool", RENDER_PROBE_URL: "https://render.example",
+    RENDER_TRIGGER_TOKEN: "t".repeat(32), RENDER_WRITE_TOKEN: token,
+    RESULTS: {get: async k => k === "sweep/active" ? pin : records.get(k)?.body ?? null,
+      put: async (k, body, opts) => records.set(k, {name: k, body, metadata: opts.metadata}),
+      list: async ({prefix}) => ({list_complete: true, keys: [...records.values()].filter(r => r.name.startsWith(prefix))})}};
+  let payload;
+  const wake = () => dispatchRender({scheduledTime: tick}, env, {
+    now: () => tick, read: async url => {
+      assert.equal(url, "https://raw.githubusercontent.com/demo/pool/" + pin + "/pool/latest.json");
+      return bytes(index);
+    }, fetcher: async (url, options) => {
+      payload = JSON.parse(options.body);
+      return new Response(null, {status: 202});
+    }
+  });
+  assert.equal((await wake()).status, "sweep_accepted");
+  assert.deepEqual(payload, {commit, slot: Math.floor(tick / 1800000), tick: Math.floor(tick / 60000),
+    task: {path: "pool/servers.json", ...file}, sweep: "0000"});
+  const upload = (id, indices, results, snapshot = commit) => {
+    const body = JSON.stringify({schema_version: 3, batch_id: "12345678-1234-4123-8123-1234567890a" + id,
+      finished_at: iso(tick), round: roundOf(tick), render_sweep: {commit: snapshot, indices}, results});
+    return serve(new Request("https://worker.example/v1/render/results", {method: "POST", body,
+      headers: {Authorization: "Bearer " + token, "Content-Length": String(body.length)}}), env, () => tick);
+  };
+  const ok = {attempted: true, status: "verified"}, retry = {attempted: false, stage: "warp"};
+  assert.equal((await upload(1, [1, 1], [ok, ok])).status, 400);
+  assert.equal((await upload(2, [5000], [ok])).status, 400);
+  assert.equal((await upload(3, [0], [ok], "e".repeat(40))).status, 201);
+  assert.equal((await upload(4, [1, 2, 3], [ok, retry, {attempted: false, stage: "config"}])).status, 201);
+  await wake();
+  assert.equal(payload.sweep, "0123");
+  assert.equal((await upload(5, [0, 2], [ok, {attempted: true, status: "failed"}])).status, 201);
+  assert.equal((await upload(6, [0], [retry])).status, 201);
+  assert.equal((await wake()).status, "sweep_idle");
+  records.clear();
+  index.source_fetched_at = iso(tick - 9 * 3600000);
+  assert.equal((await wake()).status, "sweep_idle");
+  env.RESULTS.get = async () => null;
+  assert.equal((await wake()).status, "sweep_idle");
 });
 
 test("mirror scheduler only dispatches the GitHub workflow and retired worker serves 410", async () => {

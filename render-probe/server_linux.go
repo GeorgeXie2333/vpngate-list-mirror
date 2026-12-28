@@ -48,6 +48,8 @@ type request struct {
 	Commit string     `json:"commit"`
 	Slot   int64      `json:"slot"`
 	Task   descriptor `json:"task"`
+	Sweep  string     `json:"sweep,omitempty"`
+	Tick   int64      `json:"tick,omitempty"`
 }
 
 type task struct {
@@ -81,6 +83,7 @@ type service struct {
 	mu                       sync.Mutex
 	busy                     bool
 	current                  *slotRun
+	catalog                  *sweepCatalog
 }
 
 func newService(ctx context.Context) (*service, error) {
@@ -141,12 +144,10 @@ func (s *service) start(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var job request
-	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024))
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024+sweepLimit))
 	decoder.DisallowUnknownFields()
 	if decoder.Decode(&job) != nil || decoder.Decode(new(any)) != io.EOF ||
-		!commitPattern.MatchString(job.Commit) || job.Task.Path != "pool/render-task.json" ||
-		!digestPattern.MatchString(job.Task.Hash) || job.Task.Size <= 0 || job.Task.Size > 262144 ||
-		job.Slot != time.Now().Unix()/1800 {
+		!job.valid(time.Now()) {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
@@ -284,7 +285,7 @@ func (s *service) run(run *slotRun) {
 	start := time.Now()
 	// A late wake-up must leave room for the next publication and slot.
 	deadline := start.Add(batchBudget)
-	if cutoff := time.Unix((job.Slot+1)*1800, 0).Add(-90 * time.Second); cutoff.Before(deadline) {
+	if cutoff := time.Unix((job.Slot+1)*1800, 0).Add(-90 * time.Second); job.Sweep == "" && cutoff.Before(deadline) {
 		deadline = cutoff
 	}
 	if deadline.Sub(start) <= 35*time.Second {
@@ -319,18 +320,30 @@ func (s *service) run(run *slotRun) {
 	}()
 	ctx, cancel := context.WithDeadline(s.ctx, deadline)
 	defer cancel()
-	body, err := s.load(ctx, job.Commit, job.Task)
-	if err != nil && waitContext(ctx, 2*time.Second) {
+	var body []byte
+	var err error
+	if job.Sweep == "" || s.catalog == nil || s.catalog.commit != job.Commit || s.catalog.file != job.Task {
 		body, err = s.load(ctx, job.Commit, job.Task)
+		if err != nil && waitContext(ctx, 2*time.Second) {
+			body, err = s.load(ctx, job.Commit, job.Task)
+		}
 	}
 	var work task
-	if err != nil || json.Unmarshal(body, &work) != nil || work.Version != 1 || work.Slot != job.Slot ||
+	maxAge := time.Hour
+	if err == nil && job.Sweep != "" {
+		maxAge = sweepAge
+		work, err = s.sweepTask(job, body)
+	} else if err == nil {
+		s.catalog = nil
+		err = json.Unmarshal(body, &work)
+	}
+	if err != nil || work.Version != 1 || work.Slot != job.Slot ||
 		len(work.Targets) > batchLimit || len(work.Controls) > 4 {
 		log.Printf("slot=%d invalid_task", job.Slot)
 		return
 	}
 	fetched, err := time.Parse(timeLayout, work.Fetched)
-	if err != nil || start.Sub(fetched) > time.Hour || fetched.Sub(start) > 5*time.Minute {
+	if err != nil || start.Sub(fetched) > maxAge || fetched.Sub(start) > 5*time.Minute {
 		log.Printf("slot=%d stale_task", job.Slot)
 		return
 	}
@@ -440,8 +453,20 @@ func (s *service) send(ctx context.Context, start time.Time, job request, rows [
 	rand.Read(bits[:])
 	bits[6], bits[8] = (bits[6]&15)|64, (bits[8]&63)|128
 	id := fmt.Sprintf("%x-%x-%x-%x-%x", bits[:4], bits[4:6], bits[6:8], bits[8:10], bits[10:])
-	body, err := json.Marshal(map[string]any{"schema_version": 3, "batch_id": id, "round": end.Unix() / 21600,
-		"started_at": stamp(start), "finished_at": stamp(end), "results": rows})
+	payload := map[string]any{"schema_version": 3, "batch_id": id, "round": end.Unix() / 21600,
+		"started_at": stamp(start), "finished_at": stamp(end), "results": rows}
+	if job.Sweep != "" {
+		indices := make([]int, len(rows))
+		for i, row := range rows {
+			position, ok := s.catalog.positions[row.ID]
+			if !ok {
+				return false
+			}
+			indices[i] = position
+		}
+		payload["render_sweep"] = map[string]any{"commit": job.Commit, "indices": indices}
+	}
+	body, err := json.Marshal(payload)
 	if err != nil {
 		return false
 	}
@@ -452,13 +477,20 @@ func (s *service) send(ctx context.Context, start time.Time, job request, rows [
 		}
 		req.Header.Set("Authorization", "Bearer "+s.writeToken)
 		req.Header.Set("Content-Type", "application/json")
-		if complete {
+		if complete && job.Sweep == "" {
 			req.Header.Set("X-Render-Complete", fmt.Sprintf("%d/%s", job.Slot, job.Task.Hash))
 		}
 		resp, err := s.client.Do(req)
 		if err == nil {
 			resp.Body.Close()
 			if resp.StatusCode == http.StatusOK || resp.StatusCode == http.StatusCreated {
+				if job.Sweep != "" {
+					for _, row := range rows {
+						if row.Attempted || row.Stage == "config" {
+							s.catalog.acked[row.ID] = true
+						}
+					}
+				}
 				return true
 			}
 			if resp.StatusCode < 500 && resp.StatusCode != http.StatusTooManyRequests {
