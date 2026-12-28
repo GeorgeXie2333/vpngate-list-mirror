@@ -51,21 +51,34 @@ func (e *warpEvents) Write(p []byte) (int, error) {
 // A live SOCKS listener is not sufficient evidence of a working tunnel.
 type warpGuard struct {
 	events warpEvents
-	start  func(context.Context, *warpEvents) (<-chan struct{}, error)
+	start  func(context.Context, *warpEvents, int) (<-chan struct{}, error)
 	check  func(context.Context) bool
 	pause  func(context.Context, time.Duration) bool
 	cancel context.CancelFunc
 	exited <-chan struct{}
 }
 
+// OpenVPN always uses tcp4-client or udp4. usque's dual-stack resolver
+// tries IPv6 first, potentially consuming the entire five-second health
+// check on a path unrelated to the nodes. Keep DNS inside WARP, changing
+// the first resolver on restart since one DNS timeout can take five seconds.
+func warpArgs(config string, attempt int) []string {
+	first, second := "9.9.9.9", "1.1.1.1"
+	if attempt%2 == 0 {
+		first, second = second, first
+	}
+	return []string{"--config", config, "socks", "--http2", "--bind", "127.0.0.1",
+		"--always-reconnect", "--reconnect-delay", "2s", "--no-tunnel-ipv6",
+		"--dns", first, "--dns", second}
+}
+
 func newWarpGuard(slot int64, config string) *warpGuard {
 	return &warpGuard{
 		events: warpEvents{slot: slot},
-		check:  warpHealthy,
+		check:  func(ctx context.Context) bool { return warpHealthy(ctx, slot) },
 		pause:  waitContext,
-		start: func(ctx context.Context, events *warpEvents) (<-chan struct{}, error) {
-			cmd := exec.CommandContext(ctx, "usque", "--config", config, "socks", "--http2",
-				"--bind", "127.0.0.1", "--always-reconnect", "--reconnect-delay", "2s")
+		start: func(ctx context.Context, events *warpEvents, attempt int) (<-chan struct{}, error) {
+			cmd := exec.CommandContext(ctx, "usque", warpArgs(config, attempt)...)
 			cmd.Env = []string{"PATH=/usr/local/bin:/usr/bin:/bin"}
 			cmd.Stdout, cmd.Stderr = events, events
 			if err := cmd.Start(); err != nil {
@@ -142,7 +155,7 @@ func (w *warpGuard) reconnect(ctx context.Context, canStart func() bool) bool {
 			return false
 		}
 		procCtx, cancel := context.WithCancel(ctx)
-		exited, err := w.start(procCtx, &w.events)
+		exited, err := w.start(procCtx, &w.events, attempt)
 		if err != nil {
 			cancel()
 			log.Printf("slot=%d warp_start=%d launch_failed", w.events.slot, attempt)

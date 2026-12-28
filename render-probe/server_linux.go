@@ -223,7 +223,7 @@ func (s *service) probe(ctx context.Context, commit string, node target) (row re
 	return row
 }
 
-func warpHealthy(ctx context.Context) bool {
+func warpHealthy(ctx context.Context, slot int64) bool {
 	ctx, cancel := context.WithTimeout(ctx, warpHealthBudget)
 	defer cancel()
 	dialer, err := proxy.SOCKS5("tcp", socksAddress, nil, &net.Dialer{})
@@ -236,9 +236,24 @@ func warpHealthy(ctx context.Context) bool {
 	}
 	// net/http may detach the dial from the request to reuse a connection.
 	// This one-shot SOCKS handshake must end with its own health check.
-	return httpsCheck(ctx, func(_ context.Context, network, addr string) (net.Conn, error) {
-		return contextDialer.DialContext(ctx, network, addr)
+	var connected atomic.Bool
+	start := time.Now()
+	healthy := httpsCheck(ctx, func(_ context.Context, network, addr string) (net.Conn, error) {
+		conn, err := contextDialer.DialContext(ctx, network, addr)
+		if err == nil {
+			connected.Store(true)
+		}
+		return conn, err
 	})
+	// Suppress the expected first poll before usque has bound its listener.
+	if !healthy && (connected.Load() || time.Since(start) >= time.Second) {
+		stage := "socks"
+		if connected.Load() {
+			stage = "https"
+		}
+		log.Printf("slot=%d warp_health_failed=%s elapsed_ms=%d", slot, stage, time.Since(start).Milliseconds())
+	}
+	return healthy
 }
 
 func (s *service) runSet(ctx context.Context, commit string, nodes []target, canStart func() bool) []result {
