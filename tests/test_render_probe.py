@@ -158,6 +158,52 @@ class RenderProbeTests(unittest.TestCase):
             if slot >= 23:
                 self.assertEqual(coverage(nodes.values(), timestamp(now))["attempted_12h"], 5000)
 
+    def test_preflight_and_legacy_interruption_do_not_consume_or_demote_attempts(self):
+        old, due, incompatible = node(1), node(2), node(3)
+        nodes = {row["id"]: row for row in (old, due, incompatible)}
+        seen = NOW - timedelta(hours=11, minutes=15)
+        bad = batch(incompatible, NOW, "unknown", attempted=False)
+        bad["results"][0]["stage"] = "config"
+        merge(nodes, [batch(old, NOW, "unknown", attempted=True),
+                      batch(due, seen, "verified"), bad], {}, timestamp(NOW), False)
+        merge(nodes, [batch(due, NOW, "unknown", attempted=True)], {}, timestamp(NOW), False)
+        self.assertNotIn("attempted_at", old["vpn_probe"])
+        self.assertEqual(due["vpn_probe"]["attempted_at"], timestamp(seen))
+        self.assertEqual(selectable(nodes.values(), NOW, limit=1), [old])
+        self.assertEqual(selectable(nodes.values(), NOW), [old, due])
+        counts = coverage(nodes.values(), timestamp(NOW))
+        self.assertEqual((counts["no_attempt"], counts["overdue_12h"], counts["expiring_1h"]), (2, 0, 1))
+        self.assertEqual(counts["attempted_12h"], 1)
+        self.assertEqual(counts["unsupported_profiles"], 1)
+        boundary = coverage(nodes.values(), timestamp(seen + timedelta(hours=12)))
+        self.assertEqual((boundary["attempted_12h"], boundary["overdue_12h"]), (0, 1))
+
+    def test_full_pool_recovers_from_outages_partial_runs_and_replaced_configs(self):
+        # Publish at :00/:30. Attempts from primary and backup wakes finish
+        # after the plan is built and are only visible on the next sync.
+        rows = [node(i, ("tcp", "udp")[i % 2]) for i in range(5000)]
+        for slot in range(76):
+            now = NOW + timedelta(minutes=30 * slot)
+            if slot >= 24:
+                self.assertEqual(coverage(rows, timestamp(now))["attempted_12h"], len(rows), slot)
+            if slot in (25, 46):
+                for row in rows[:12]:
+                    row["openvpn_config_sha256"] = ("b" if slot == 25 else "c") * 64
+            work = selectable(rows, now)
+            self.assertEqual(len({r["id"] for r in work}), len(work))
+            self.assertLessEqual(len(work), BATCH_SIZE)
+            if slot in (4, 5, 30, 31, 57, 58):
+                continue
+            if slot in (7, 33, 60):
+                work = work[:150]
+            for i, row in enumerate(work):
+                finished = now + timedelta(minutes=7 + i // 50 + (9 if slot % 3 else 0))
+                previous = row.get("vpn_probe")
+                if previous and previous["config_sha256"] == row["openvpn_config_sha256"]:
+                    self.assertLess(finished - datetime.fromisoformat(previous["attempted_at"]), timedelta(hours=12))
+                row["vpn_probe"] = {"config_sha256": row["openvpn_config_sha256"],
+                                    "attempted_at": timestamp(finished), "status": "verified"}
+
     def test_provisional_progress_and_final_failure_are_idempotent(self):
         row = node(0)
         nodes, processed = {row["id"]: row}, {}

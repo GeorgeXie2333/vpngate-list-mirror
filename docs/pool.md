@@ -69,9 +69,18 @@ decoded bytes, and save only if needed. No parser or example executes directives
 
 ## Scheduling and merge rules
 
-The planner orders nodes by their current configuration's next due time. It
-schedules reopening at eleven hours and uses unused capacity for retries. Coverage
-counts distinct current configurations attempted in the last 12 hours.
+The planner sorts by the last actual attempt plus 12 hours, or first sighting
+for an untested configuration. Retests enter the queue at nine hours. A failed
+preflight or an interrupted check leaves the node in the regular queue.
+Incompatible profiles and early retries of inconclusive attempts use spare
+capacity after one hour. Each plan holds up to 250 distinct nodes.
+
+The summary counts attempts on current configurations over the last 12 hours.
+It separates expired attempts (`overdue_12h`) from configurations with no attempt
+(`no_attempt`). `expiring_1h` counts observations due within an hour. Covering
+5,000 nodes requires at least 20 full batches per 24 slots before churn. The
+publisher warns about expired records and long waits. Outages, new nodes and
+changed configurations can still leave gaps.
 
 Render uses usque and WARP HTTP/2 to connect to each endpoint. `vpn_probe` records
 the protocol, source `render_warp`, configuration hash, outcome and stage, the

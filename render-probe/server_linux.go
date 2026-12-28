@@ -14,7 +14,6 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"regexp"
@@ -81,7 +80,7 @@ type service struct {
 	client                   *http.Client
 	mu                       sync.Mutex
 	busy                     bool
-	lastSlot                 int64
+	current                  *slotRun
 }
 
 func newService(ctx context.Context) (*service, error) {
@@ -117,7 +116,7 @@ func newService(ctx context.Context) (*service, error) {
 	transport.Proxy = nil
 	return &service{
 		ctx: ctx, repo: repo, resultURL: origin.String(), triggerToken: trigger, writeToken: write,
-		concurrency: concurrency, maxNodes: nodes, egressBytes: uint64(egressBytes), lastSlot: -1,
+		concurrency: concurrency, maxNodes: nodes, egressBytes: uint64(egressBytes),
 		client: &http.Client{Transport: transport, Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		}},
@@ -153,23 +152,23 @@ func (s *service) start(w http.ResponseWriter, r *http.Request) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if job.Slot <= s.lastSlot {
-		w.WriteHeader(http.StatusAccepted)
-		return
-	}
-	if s.busy {
+	if s.busy && s.current.job.Slot != job.Slot {
 		w.WriteHeader(http.StatusServiceUnavailable)
 		return
 	}
-	s.lastSlot, s.busy = job.Slot, true
-	go func() {
-		defer func() {
-			s.mu.Lock()
-			s.busy = false
-			s.mu.Unlock()
+	if run := s.reserve(job); run != nil {
+		log.Printf("slot=%d dispatch=started pass=%d", job.Slot, run.runs)
+		go func() {
+			defer func() {
+				s.mu.Lock()
+				s.busy = false
+				s.mu.Unlock()
+			}()
+			s.run(run)
 		}()
-		s.run(job)
-	}()
+	} else {
+		log.Printf("slot=%d dispatch=duplicate", job.Slot)
+	}
 	w.WriteHeader(http.StatusAccepted)
 }
 
@@ -231,20 +230,14 @@ func warpHealthy(ctx context.Context) bool {
 		return false
 	}
 	contextDialer, ok := dialer.(proxy.ContextDialer)
-	return ok && httpsCheck(ctx, contextDialer.DialContext)
-}
-
-func waitForWarp(ctx context.Context) bool {
-	for ctx.Err() == nil {
-		if warpHealthy(ctx) {
-			return true
-		}
-		select {
-		case <-ctx.Done():
-		case <-time.After(2 * time.Second):
-		}
+	if !ok {
+		return false
 	}
-	return false
+	// net/http may detach the dial from the request to reuse a connection.
+	// This one-shot SOCKS handshake must end with its own health check.
+	return httpsCheck(ctx, func(_ context.Context, network, addr string) (net.Conn, error) {
+		return contextDialer.DialContext(ctx, network, addr)
+	})
 }
 
 func (s *service) runSet(ctx context.Context, commit string, nodes []target, canStart func() bool) []result {
@@ -262,9 +255,6 @@ func (s *service) runSet(ctx context.Context, commit string, nodes []target, can
 					break
 				}
 				results[i] = s.probe(ctx, commit, nodes[i])
-				if results[i].Stage == "warp" && !waitForWarp(ctx) {
-					break
-				}
 			}
 		})
 	}
@@ -281,7 +271,7 @@ func checkFailures(rows []result, warpOK bool) int {
 			continue
 		}
 		if !warpOK {
-			rows[i].Status, rows[i].Stage = "unknown", "warp"
+			rows[i].Status, rows[i].Stage, rows[i].Attempted = "unknown", "warp", false
 			continue
 		}
 		count++
@@ -289,10 +279,23 @@ func checkFailures(rows []result, warpOK bool) int {
 	return count
 }
 
-func (s *service) run(job request) {
+func (s *service) run(run *slotRun) {
+	job := run.job
 	start := time.Now()
-	txStart, txOK := sentBytes()
-	if !txOK {
+	// A late wake-up must leave room for the next publication and slot.
+	deadline := start.Add(batchBudget)
+	if cutoff := time.Unix((job.Slot+1)*1800, 0).Add(-90 * time.Second); cutoff.Before(deadline) {
+		deadline = cutoff
+	}
+	if deadline.Sub(start) <= 35*time.Second {
+		log.Printf("slot=%d dispatch=too_late", job.Slot)
+		return
+	}
+	if !run.metered {
+		run.txStart, run.metered = sentBytes()
+	}
+	txStart := run.txStart
+	if !run.metered {
 		log.Printf("slot=%d egress_counter_unavailable", job.Slot)
 		return
 	}
@@ -314,9 +317,12 @@ func (s *service) run(job request) {
 			log.Printf("slot=%d container_tx_bytes=%d egress_budget_reached=%t", job.Slot, txEnd-txStart, egressStopped.Load())
 		}
 	}()
-	ctx, cancel := context.WithTimeout(s.ctx, batchBudget)
+	ctx, cancel := context.WithDeadline(s.ctx, deadline)
 	defer cancel()
 	body, err := s.load(ctx, job.Commit, job.Task)
+	if err != nil && waitContext(ctx, 2*time.Second) {
+		body, err = s.load(ctx, job.Commit, job.Task)
+	}
 	var work task
 	if err != nil || json.Unmarshal(body, &work) != nil || work.Version != 1 || work.Slot != job.Slot ||
 		len(work.Targets) > batchLimit || len(work.Controls) > 4 {
@@ -339,7 +345,10 @@ func (s *service) run(job request) {
 		}
 	}
 	work.Targets = work.Targets[:min(s.maxNodes, len(work.Targets))]
+	run.total = len(work.Targets)
+	work.Targets = run.pending(work.Targets)
 	if len(work.Targets) == 0 {
+		run.finished = true
 		log.Printf("slot=%d no_due_targets", job.Slot)
 		return
 	}
@@ -348,7 +357,7 @@ func (s *service) run(job request) {
 	}
 	probeContext, stopProbes := context.WithCancel(ctx)
 	var batchProcesses sync.WaitGroup
-	batchProcesses.Go(func() { superviseWarp(probeContext, s.warpConfig) })
+	warp := newWarpGuard(job.Slot, s.warpConfig)
 	batchProcesses.Go(func() {
 		tick := time.NewTicker(100 * time.Millisecond)
 		defer tick.Stop()
@@ -369,68 +378,33 @@ func (s *service) run(job request) {
 	})
 	defer func() {
 		stopProbes()
+		warp.stop()
 		batchProcesses.Wait()
 		log.Printf("slot=%d warp_stopped", job.Slot)
 	}()
-	ready, stop := context.WithTimeout(probeContext, 45*time.Second)
-	ok := waitForWarp(ready)
-	stop()
-	if !ok {
-		stopProbes()
-		log.Printf("slot=%d warp_unavailable", job.Slot)
-		for chunk := range slices.Chunk(work.Targets, chunkLimit) {
-			outcomes := make([]result, 0, len(chunk))
-			for _, node := range chunk {
-				outcomes = append(outcomes, result{ID: node.ID, Hash: node.Hash, Protocol: node.Protocol,
-					Status: "unknown", Stage: "warp", Checked: stamp(time.Now())})
-			}
-			if !s.send(ctx, start, outcomes) {
-				break
-			}
-		}
-		return
-	}
-
-	// The initial SOCKS/HTTPS 204 above is the preflight for the first chunk.
-	// Each following chunk needs a healthy path as well. Keep the controls
-	// in the task format for compatibility, but never gate on other VPNs.
-	var observed []result
-	failures := 0
-	for chunk := range slices.Chunk(work.Targets, chunkLimit) {
-		if !canStart() {
-			break
-		}
-		// Leave time to check WARP and publish the final partial chunk.
-		workContext, finish := context.WithDeadline(probeContext, start.Add(batchBudget-35*time.Second))
-		if !ok && !waitForWarp(workContext) {
-			finish()
-			break
-		}
-		rows := s.runSet(workContext, job.Commit, chunk, canStart)
-		finish()
-		if len(rows) == 0 {
-			break
-		}
-		ok = warpHealthy(probeContext)
-		failures += checkFailures(rows, ok)
-		observed = append(observed, rows...)
-		if !s.send(ctx, start, rows) {
-			break
-		}
-	}
+	// End probing early to leave time for the last immutable upload.
+	workContext, finish := context.WithDeadline(probeContext, deadline.Add(-35*time.Second))
+	defer finish()
+	observed := run.execute(workContext, warp, work.Targets, canStart,
+		func(chunk []target) []result { return s.runSet(workContext, job.Commit, chunk, canStart) },
+		func(rows []result, complete bool) bool { return s.send(ctx, start, job, rows, complete) })
 	stopProbes()
+	failures := 0
 	attempted, verified := map[string]int{}, map[string]int{}
 	for _, row := range observed {
 		if row.Attempted {
 			attempted[row.Protocol]++
 		}
+		if row.Status == "failed" {
+			failures++
+		}
 		if row.Status == "verified" {
 			verified[row.Protocol]++
 		}
 	}
-	log.Printf("slot=%d planned=%d attempted=%d verified=%d eligible_failures=%d elapsed_ms=%d tcp_attempted=%d udp_attempted=%d tcp_verified=%d udp_verified=%d",
+	log.Printf("slot=%d planned=%d attempted=%d verified=%d eligible_failures=%d elapsed_ms=%d tcp_attempted=%d udp_attempted=%d tcp_verified=%d udp_verified=%d pending=%d",
 		job.Slot, len(work.Targets), attempted["tcp"]+attempted["udp"], verified["tcp"]+verified["udp"],
-		failures, time.Since(start).Milliseconds(), attempted["tcp"], attempted["udp"], verified["tcp"], verified["udp"])
+		failures, time.Since(start).Milliseconds(), attempted["tcp"], attempted["udp"], verified["tcp"], verified["udp"], run.total-len(run.done))
 }
 
 // Container interface statistics include WARP traffic and HTTPS control traffic.
@@ -459,7 +433,7 @@ func sentBytes() (uint64, bool) {
 	return total, measured
 }
 
-func (s *service) send(ctx context.Context, start time.Time, rows []result) bool {
+func (s *service) send(ctx context.Context, start time.Time, job request, rows []result, complete bool) bool {
 	end := time.Now()
 	// Use the same immutable body on HTTP retry. UUIDv4 is shared with the KV reader.
 	var bits [16]byte
@@ -478,6 +452,9 @@ func (s *service) send(ctx context.Context, start time.Time, rows []result) bool
 		}
 		req.Header.Set("Authorization", "Bearer "+s.writeToken)
 		req.Header.Set("Content-Type", "application/json")
+		if complete {
+			req.Header.Set("X-Render-Complete", fmt.Sprintf("%d/%s", job.Slot, job.Task.Hash))
+		}
 		resp, err := s.client.Do(req)
 		if err == nil {
 			resp.Body.Close()
@@ -491,23 +468,6 @@ func (s *service) send(ctx context.Context, start time.Time, rows []result) bool
 	}
 	log.Printf("result_upload_failed rows=%d", len(rows))
 	return false
-}
-
-func superviseWarp(ctx context.Context, config string) {
-	for ctx.Err() == nil {
-		cmd := exec.CommandContext(ctx, "usque", "--config", config, "socks", "--http2", "--bind", "127.0.0.1")
-		cmd.Env = []string{"PATH=/usr/local/bin:/usr/bin:/bin"}
-		cmd.Stdout, cmd.Stderr = io.Discard, io.Discard
-		err := cmd.Run()
-		if ctx.Err() != nil {
-			return
-		}
-		log.Printf("warp_proxy_exited error=%t", err != nil)
-		select {
-		case <-ctx.Done():
-		case <-time.After(3 * time.Second):
-		}
-	}
 }
 
 func main() {

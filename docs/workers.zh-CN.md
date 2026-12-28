@@ -5,8 +5,13 @@
 | Worker | Wrangler 配置 | UTC 定时任务 |
 | --- | --- | --- |
 | `vgate-list-update` | `wrangler.sync.jsonc` | `29,59 * * * *` 触发 GitHub 发布 |
-| `vgate-tcp-probe-0` | `wrangler.render.jsonc` | `14,44 * * * *` 唤醒 Render；接收和提供经过认证的 KV 结果 |
+| `vgate-tcp-probe-0` | `wrangler.render.jsonc` | `5,14,35,44 * * * *` 唤醒 Render；接收和提供经过认证的 KV 结果 |
 | `vgate-tcp-probe-1` | `wrangler.retired.jsonc` | 无定时任务；旧地址返回 HTTP 410 |
+
+每半小时首次派发，9 分钟后补发。补发前检查按时段和任务哈希保存一小时的 KV 完成标记。
+只有认证后的最后一个结果分片存储成功后才能设置标记。标记缺失时，运行中的服务自行去重，
+未完成任务沿用该时段的流量预算续测。容器重启可能丢失部分进度。先部署 Render 镜像，再
+启用新定时器，回滚时顺序相反。单独升级探测调度只需部署 `wrangler.render.jsonc`。
 
 在 `workers` 目录使用 Wrangler，并登录持有三个 Worker 和共享 `RESULTS` 命名空间的
 Cloudflare 工作区。自行部署的分支应在配置中填入自己的仓库、Render 地址、Worker 名称和
