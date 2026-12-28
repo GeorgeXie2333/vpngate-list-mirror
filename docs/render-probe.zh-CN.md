@@ -1,6 +1,6 @@
 # 部署 Render VPN 探测
 
-TCP 和 UDP 由同一个免费 Web Service 探测。外层是 usque 的 WARP HTTP/2 连接，内层是标准 OpenVPN 2.7 会话。OpenVPN 最多等待 15 秒，连接后从对应隧道解析并请求 `https://cp.cloudflare.com/generate_204`，限时 10 秒。外层 WARP 单次健康检查仍限时 5 秒。只有 TLS 校验成功且返回空正文的 HTTP 204 才记录为 `verified`。CPU 和流量容量以 Render 实测为准。
+TCP 和 UDP 由同一个免费 Web Service 探测。外层是 usque 的 WARP HTTP/2 连接，内层是标准 OpenVPN 2.7 会话。OpenVPN 最多等待 15 秒，连接后从对应隧道解析并请求 `https://cp.cloudflare.com/generate_204`，限时 10 秒。外层 WARP 健康检查共用 5 秒预算。首选地址在 2.5 秒内未通过时，经同一 SOCKS 代理尝试 `https://www.google.com/generate_204`。备用地址仅用于外层健康检查。只有 TLS 校验成功且返回空正文的 HTTP 204 才记录为 `verified`。CPU 和流量容量以 Render 实测为准。
 
 升级时先更新结果读取端和目录校验规则，再部署探测容器。旧版读取端会拒绝包含超过 5,000 毫秒耗时的整个分片。回滚时先恢复容器，保留兼容 10 秒的读取端，直到历史目录和收件箱中不再有超过 5,000 毫秒的记录。
 
@@ -17,7 +17,7 @@ Render 校验有待测节点的任务后才启动共享 WARP 代理。批次结�
 
 ## 验收
 
-- usque 仅在探测期间主动建链和重连。每次恢复最多启动 4 次，每次等候 SOCKS 上的 HTTPS 204 最多 20 秒，重启前依次退避 1、2、4 秒。连续失败时查看同一 `slot` 下的 `warp_proxy`、`warp_start` 和 `warp_unavailable`。未就绪的批次不生成虚假测试记录。
+- usque 仅在探测期间主动建链和重连。每次恢复最多启动 4 次，每次等候 SOCKS 上的 HTTPS 204 最多 20 秒，重启前依次退避 1、2、4 秒。连续失败时查看同一 `slot` 下的 `warp_proxy`、`warp_start`、`warp_primary`、`warp_backup` 和 `warp_unavailable`。未就绪的批次不生成虚假测试记录。
 - 每 50 个节点复查一次。分片中途断线或复查失败时保留成功，失去链路保障的失败不计覆盖或失败次数。优先完成剩余节点，再补测一次中断或临时失败的节点。9 分钟后的第二次派发可补救漏发、启动失败或续测未完成项。运行中和已完成的任务会去重。同一实例同一时段共用流量预算，每次运行最多 13 分钟，在下一时段前至少 90 秒截止。剩余缺口由后续时段优先调度。
 - 使用 `retry_targets`、`pending` 和下一轮同步的 `vpn_coverage` 核实补测。任务保留 `controls` 字段以兼容已有读者。其他节点的成败不参与判定。
 - 用可控的 TCP、UDP 节点分别验证。对同一节点、同一配置，首次 OpenVPN 或隧道内 HTTPS 失败记为 `unknown`，第二次及后续连续失败记为 `failed`。一次成功即记为 `verified` 并清零。配置变化重新计数。上游再次列出节点不会清零实测失败次数，重复回传和基础设施异常不增加次数。断开 VPN、保留 WARP 时，隧道内 HTTPS 必须失败。

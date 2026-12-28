@@ -28,23 +28,38 @@ func httpsCheck(ctx context.Context, dial func(context.Context, string, string) 
 }
 
 func require204(ctx context.Context, address string, transport http.RoundTripper) bool {
+	return check204(ctx, address, transport) == "ok"
+}
+
+// Return only a fixed error category or numeric HTTP status, never any
+// response data, URLs or TLS details.
+func check204(ctx context.Context, address string, transport http.RoundTripper) string {
 	client := &http.Client{
 		Transport:     transport,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
 	if err != nil {
-		return false
+		return "request"
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return false
+		if ctx.Err() != nil {
+			return "timeout"
+		}
+		return "transport"
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		return "http_" + strconv.Itoa(resp.StatusCode)
+	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 1))
-	return err == nil && resp.StatusCode == http.StatusNoContent && len(body) == 0 && resp.TLS != nil &&
+	if err == nil && len(body) == 0 && resp.TLS != nil &&
 		len(resp.TLS.VerifiedChains) > 0 && len(resp.Header.Values("Transfer-Encoding")) == 0 &&
-		(resp.Header.Get("Content-Length") == "" || resp.Header.Get("Content-Length") == "0")
+		(resp.Header.Get("Content-Length") == "" || resp.Header.Get("Content-Length") == "0") {
+		return "ok"
+	}
+	return "invalid_204"
 }
 
 type packetTunnel struct {
