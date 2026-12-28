@@ -87,6 +87,8 @@ the protocol, source `render_warp`, configuration hash, outcome and stage, the
 most recent attempt and success timestamps, and OpenVPN/HTTPS timing. A verified
 result requires an OpenVPN tunnel and a certificate-validated empty HTTPS 204.
 Render checks HTTPS 204 through usque before the batch and after each chunk.
+The health check uses the same IPv4 path as the nodes. DNS stays inside
+WARP, with a different primary resolver on each restart.
 The first OpenVPN or HTTPS failure for a configuration is `unknown`. Two or
 more consecutive failures are `failed`. Success or a configuration change
 resets the count. Infrastructure errors do not count. The task retains

@@ -20,7 +20,7 @@ func fakeGuard(t *testing.T, check func(context.Context) bool) (*warpGuard, *int
 	starts := 0
 	var previous chan struct{}
 	w := &warpGuard{
-		start: func(ctx context.Context, events *warpEvents) (<-chan struct{}, error) {
+		start: func(ctx context.Context, events *warpEvents, attempt int) (<-chan struct{}, error) {
 			if previous != nil {
 				select {
 				case <-previous:
@@ -42,6 +42,23 @@ func fakeGuard(t *testing.T, check func(context.Context) bool) (*warpGuard, *int
 }
 
 func allow() bool { return true }
+
+func TestWarpHealthUsesProbeAddressFamilyAndRotatesTunnelDNS(t *testing.T) {
+	for i := 1; i <= warpStarts; i++ {
+		args := warpArgs("fixture.json", i)
+		if !slices.Contains(args, "--no-tunnel-ipv6") || !slices.Contains(args, "--always-reconnect") ||
+			slices.Contains(args, "--local-dns") || slices.Contains(args, "--system-dns") || slices.Contains(args, "--insecure") {
+			t.Fatalf("unsafe or inconsistent proxy arguments: %v", args)
+		}
+		want := []string{"--dns", "9.9.9.9", "--dns", "1.1.1.1"}
+		if i%2 == 0 {
+			want[1], want[3] = want[3], want[1]
+		}
+		if !slices.Equal(args[len(args)-4:], want) {
+			t.Fatalf("unexpected DNS order: %v", args)
+		}
+	}
+}
 
 func TestWarpRestartsLiveUnhealthyProxy(t *testing.T) {
 	checks := 0
@@ -69,7 +86,7 @@ func TestWarpRestartsLiveUnhealthyProxy(t *testing.T) {
 func TestWarpFailureBoundAndCancellation(t *testing.T) {
 	w, _ := fakeGuard(t, func(context.Context) bool { t.Fatal("no listener"); return false })
 	var launches int
-	w.start = func(_ context.Context, _ *warpEvents) (<-chan struct{}, error) {
+	w.start = func(_ context.Context, _ *warpEvents, _ int) (<-chan struct{}, error) {
 		launches++
 		return nil, errors.New("cannot start")
 	}
