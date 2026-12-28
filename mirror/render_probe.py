@@ -10,7 +10,10 @@ from .validate import COMMIT, parse_utc
 TASK = "pool/render-task.json"
 BATCH_SIZE = 250
 WINDOW = timedelta(hours=12)
-LEAD = timedelta(hours=1)
+# Queue regular work at nine hours. A full pool takes 20 ideal half-hour
+# batches, leaving up to four spare slots per window for disruptions.
+LEAD = timedelta(hours=3)
+RETRY = timedelta(hours=1)
 SLOT_SECONDS = 1800
 PROTOCOLS = {"tcp", "udp"}
 STAGES = {"connected", "openvpn", "https", "warp", "config", "config_fetch", "resource", "control"}
@@ -26,12 +29,14 @@ def selectable(rows, now, limit=BATCH_SIZE):
         probe = current_probe(row)
         attempted = probe.get("attempted_at")
         regular = parse_utc(attempted) + WINDOW if attempted else parse_utc(row["first_seen_at"])
-        if not attempted and probe.get("checked_at"):
-            retry = parse_utc(probe["checked_at"]) + LEAD
+        # A failed preflight must not demote an untested node below recurring
+        # work indefinitely. Only incompatible profiles need a cooldown.
+        if not attempted and probe.get("stage") == "config" and probe.get("checked_at"):
+            retry = parse_utc(probe["checked_at"]) + RETRY
             return (1 if retry <= now else 2, retry, row["id"])
         if regular <= now + LEAD:
             return (0, regular, row["id"])
-        if attempted and probe.get("status") == "unknown" and now - parse_utc(attempted) >= LEAD:
+        if attempted and probe.get("status") == "unknown" and now - parse_utc(attempted) >= RETRY:
             return (1, regular, row["id"])
         return (2, regular, row["id"])
 
@@ -156,7 +161,7 @@ def _apply_render_result(node, result, at):
             return False
 
     probe = dict(old)
-    if result["attempted"]:
+    if result["attempted"] and result["stage"] not in {"warp", "resource", "config", "config_fetch"}:
         probe["attempted_at"] = checked
     failures = old.get("consecutive_failures", 0)
     first_round = old.get("failure_round")
@@ -286,7 +291,8 @@ def merge(nodes, batches, processed, fetched_at, prune, local_sweep=None):
 
 def coverage(rows, fetched_at):
     now = parse_utc(fetched_at)
-    totals = dict.fromkeys(("verified", "failed", "unknown", "unattempted"), 0)
+    totals = dict.fromkeys(("verified", "failed", "unknown", "unattempted", "overdue_12h",
+                            "no_attempt", "expiring_1h"), 0)
     oldest = None
     unsupported = 0
     for row in rows:
@@ -297,12 +303,15 @@ def coverage(rows, fetched_at):
         if probe.get("stage") == "config" and now - parse_utc(probe["checked_at"]) < WINDOW:
             unsupported += 1
         attempted = probe.get("attempted_at")
-        if attempted and now - parse_utc(attempted) < WINDOW:
+        age = now - parse_utc(attempted or row["first_seen_at"])
+        if attempted and age < WINDOW:
             totals[probe["status"]] += 1
+            if age >= WINDOW - timedelta(hours=1):
+                totals["expiring_1h"] += 1
         else:
             totals["unattempted"] += 1
-            age = (now - parse_utc(attempted or row["first_seen_at"])).total_seconds()
-            oldest = max(oldest or 0, int(age))
+            totals["overdue_12h" if attempted else "no_attempt"] += 1
+            oldest = max(oldest or 0, int(age.total_seconds()))
     totals["attempted_12h"] = sum(totals[key] for key in ("verified", "failed", "unknown"))
     totals["oldest_unattempted_seconds"] = oldest
     totals["unsupported_profiles"] = unsupported

@@ -5,8 +5,16 @@
 | Worker | Wrangler configuration | Schedule in UTC |
 | --- | --- | --- |
 | `vgate-list-update` | `wrangler.sync.jsonc` | `29,59 * * * *` dispatches the GitHub publication workflow |
-| `vgate-tcp-probe-0` | `wrangler.render.jsonc` | `14,44 * * * *` dispatches the hash-checked task reference to Render and serves the authenticated KV inbox |
+| `vgate-tcp-probe-0` | `wrangler.render.jsonc` | `5,14,35,44 * * * *` dispatches the hash-checked task reference to Render and serves the authenticated KV inbox |
 | `vgate-tcp-probe-1` | `wrangler.retired.jsonc` | No cron. Its previous URL responds with HTTP 410 |
+
+Each half hour has a primary wake and a backup nine minutes later. The backup
+checks a one-hour KV completion hint keyed by slot and task hash. Only an
+authenticated final result can set the hint after storage. If the hint is
+missing, the running service suppresses duplicates and resumes unfinished work
+using the same byte budget. A container restart can lose partial progress.
+Deploy the Render image before enabling this schedule. Roll back the schedule
+first. To update the dispatcher alone, deploy only `wrangler.render.jsonc`.
 
 Use Wrangler from the `workers` directory. Log in to the workspace that owns the
 Workers and its shared `RESULTS` namespace. Forks must set their own repository,

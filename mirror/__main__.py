@@ -39,6 +39,10 @@ def summary(report):
                 lines.append(f"| {html.escape(key)} | {html.escape(display)} |")
         coverage = report.get("pool", {}).get("vpn_coverage")
         if coverage:
+            if coverage.get("overdue_12h") or (coverage.get("oldest_unattempted_seconds") or 0) >= 43200:
+                print(f"::warning::VPN coverage gap: {coverage['overdue_12h']} expired, "
+                      f"{coverage['no_attempt']} without a current-config attempt. "
+                      "Check Render recovery logs and Worker dispatches.")
             lines.extend(["", "### Render VPN coverage (rolling 12 hours)", "",
                           "| Metric | Value |", "| --- | --- |"])
             lines.extend(f"| {name} | {value} |" for name, value in coverage.items())

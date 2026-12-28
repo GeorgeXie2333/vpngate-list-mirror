@@ -6,7 +6,8 @@ export default {
     try {
       console.log(JSON.stringify(await dispatchRender(controller, env)));
     } catch (error) {
-      console.error(JSON.stringify({status: "failed", error: error?.message ?? String(error)}));
+      console.error(JSON.stringify({status: "failed", slot: Math.floor(controller.scheduledTime / 1800000),
+        error: error?.message ?? String(error)}));
       throw error;
     }
   },

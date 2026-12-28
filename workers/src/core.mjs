@@ -64,26 +64,34 @@ export async function dispatchRender(controller, env, {read = readBytes, fetcher
     origin.href === `${origin.origin}/` && typeof env.RENDER_TRIGGER_TOKEN === "string" &&
     env.RENDER_TRIGGER_TOKEN.length >= 32, "Invalid Render dispatch configuration");
   assert(Math.abs(now() - millis) < 900000, "Stale Render schedule");
-  const index = parse(await read(`https://raw.githubusercontent.com/${repo}/main/pool/latest.json`, 65536));
+  const slot = Math.floor(millis / 1800000);
+  // Do not reuse a stale branch pointer on the second wake-up. The plan
+  // itself is still read by immutable commit and checked against the index.
+  const index = parse(await read(`https://raw.githubusercontent.com/${repo}/main/pool/latest.json?tick=${millis}`, 65536));
   assert(index.kind === "vpngate-pool" && SHA.test(index.data_commit), "Invalid pool index");
   if (now() - stamp(index.source_fetched_at) > 3600000) return {status: "stale_pool"};
   const path = "pool/probe-plan.json";
   const plan = await checkedFile(repo, index.data_commit, path, index.files[path], read);
-  const slot = Math.floor(millis / 1800000);
   if (plan.slot !== undefined && plan.slot !== slot) return {status: "no_task_for_slot", slot};
   const task = plan.render_task;
   if (!task) return {status: "no_render_task"};
   assert(task.path === "pool/render-task.json" && HEX.test(task.sha256) &&
     Number.isSafeInteger(task.bytes) && task.bytes > 0 && task.bytes <= 262144, "Invalid Render task descriptor");
+  // KV is eventually consistent. The service also guards in-flight and
+  // completed slots locally, including when this hint is not yet visible.
+  if (env.RESULTS && await env.RESULTS.get(`complete/${slot}/${task.sha256}`).catch(() => null) === "1") {
+    return {status: "render_complete", slot};
+  }
   const body = JSON.stringify({commit: index.data_commit, slot, task});
   for (let attempt = 0; attempt < 2; attempt++) {
+    if (Math.floor(now() / 1800000) !== slot) return {status: "expired_slot", slot};
     try {
       const response = await fetcher(new URL("/v1/run", origin), {method: "POST", body, redirect: "manual",
         headers: {"Authorization": `Bearer ${env.RENDER_TRIGGER_TOKEN}`, "Content-Type": "application/json"},
         signal: AbortSignal.timeout(120000)});
       await response.body?.cancel();
       if (response.status === 202) return {status: "render_accepted", slot};
-      if (response.status < 500) return {status: "render_declined", http_status: response.status};
+      if (response.status < 500 && response.status !== 429) return {status: "render_declined", slot, http_status: response.status};
     } catch {
       // A cold start or a lost response can be retried with the same slot.
     }
@@ -127,10 +135,17 @@ export async function serve(request, env, now = Date.now) {
     const key = `results/${value.round}/${value.batch_id}`;
     // Retry the same immutable fragment on a lost acknowledgement.
     const current = await env.RESULTS.get(key);
-    if (current === body) return response({stored: true});
-    if (current !== null) return response({error: "conflicting_batch"}, 409);
-    await env.RESULTS.put(key, body, {expirationTtl: 259200});
-    return response({stored: true}, 201);
+    if (current !== null && current !== body) return response({error: "conflicting_batch"}, 409);
+    if (current === null) await env.RESULTS.put(key, body, {expirationTtl: 259200});
+    // Only the authenticated uploader can signal that the final fragment
+    // has arrived. A missing hint must never invalidate a stored result.
+    const complete = request.headers.get("X-Render-Complete");
+    if (complete && /^\d{1,10}\/[0-9a-f]{64}$/.test(complete) &&
+        Number(complete.split("/")[0]) === Math.floor(now() / 1800000)) {
+      await env.RESULTS.put(`complete/${complete}`, "1", {expirationTtl: 3600})
+        .catch(() => console.warn("render_completion_hint_failed"));
+    }
+    return response({stored: true}, current === null ? 201 : 200);
   }
   if (!await authorized(request, env.PROBE_READ_TOKEN)) return response({error: "unauthorized"}, 401);
   if (request.method !== "GET") return response({error: "method_not_allowed"}, 405);
