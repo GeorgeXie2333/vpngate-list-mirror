@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from mirror import MirrorError
-from mirror.pool import (build_pool, verify_pool, descriptor, targets, public_ip,
+from mirror.pool import (build_pool, verify_pool, descriptor, targets, public_ip, utc_round,
                          verify_catalog, read_pool, assemble)
 from mirror.pool_consumer import load_pool, load_pool_config
 from mirror.pool_consumer import catalog_directory
@@ -93,6 +93,34 @@ class PoolTests(unittest.TestCase):
             limited = build_pool(source("1.1.1.1"), at(36), previous=self.first.files)
         self.assertEqual(limited.report["capacity_evicted"], 1)
         self.assertEqual(nodes(limited)[0]["ip"], "1.1.1.1")
+
+    def test_capacity_legacy_tcp_fallback_and_same_time_tiebreak(self):
+        raw = source("8.8.8.8", extra="# third config\n").files["data/vpngate.csv"]
+        current = build_snapshot(raw.replace(b"vpn-example,", b"vpn-third,"))
+
+        def survivor(pool):
+            return next(r for r in nodes(pool) if not r["present_in_latest_source"])
+
+        with patch("mirror.pool.MAX_SERVERS", 2):
+            tied = build_pool(current, at(2), previous=self.first.files)
+            self.assertEqual(survivor(tied)["id"], max(r["id"] for r in nodes(self.first)))
+
+        previous = build_pool(source("8.8.8.8"), at(1), previous=self.first.files)
+        catalog = parse_json(previous.files["pool/servers.json"])
+        newer = next(r for r in catalog["servers"] if r["ip"] == "8.8.8.8")
+        newer["tcp_probe"].update(status="unreachable", checked_at=at(1), worker_id=0, round=utc_round(at(1)))
+        previous.files["pool/servers.json"] = json_bytes(catalog)
+        verify_pool(index(previous, 1), previous.files)
+        with patch("mirror.pool.MAX_SERVERS", 2):
+            limited = build_pool(current, at(2), previous=previous.files)
+            self.assertEqual(survivor(limited)["ip"], "1.1.1.1")
+
+        # The byte limit alone still evicts the oldest record, even if a newer one failed.
+        config_bytes = sum(r["config"]["bytes"] for r in nodes(previous))
+        current_bytes = nodes(build_pool(current, at(2)))[0]["config"]["bytes"]
+        with patch("mirror.pool.MAX_CONFIG_TOTAL", config_bytes + current_bytes - 1):
+            limited = build_pool(current, at(2), previous=previous.files)
+            self.assertEqual(survivor(limited)["ip"], "8.8.8.8")
 
     def test_targets_fail_closed_for_unknown_transport_or_address(self):
         config = parse_json(next(b for p,b in self.first.files.items() if p.startswith("pool/configs/")))["openvpn_config_base64"]

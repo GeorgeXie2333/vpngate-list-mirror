@@ -111,6 +111,15 @@ absence and valid failures in three consecutive 12-hour rounds. The
 upstream interrupts the pruning window while preserving the failure count
 for an unchanged configuration. Seven-day expiry and the 5,000-node cap still apply.
 
+If more than 5,000 nodes remain after merging and cleanup, the publisher evicts
+only nodes absent from the latest source response. It removes failed nodes first,
+then unprobed or unknown nodes, then VPN-verified nodes. The current configuration's
+`vpn_probe.status` determines the group. Without a Render result, historical TCP
+`unreachable` counts as failed and all other TCP states fall in the middle group.
+Within each group, the oldest `last_seen_at` goes first, with ties broken by
+ascending node ID. If only the 64 MiB config limit is exceeded, the publisher
+uses the timestamp and node ID alone. The report counts both cases in `capacity_evicted`.
+
 An operator-authorized ten-pass local sweep publishes its evidence as
 `local_vpn_probe`. The result includes the frozen snapshot SHA, attempt and
 success counts, and the most recent actual success. It can remove absent nodes

@@ -195,6 +195,25 @@ def assemble(nodes, configs, processed, fetched_at, report=None):
     return PoolSnapshot(files, fetched_at, len(rows), report or {})
 
 
+def _eviction_order(nodes):
+    from .render_probe import current_probe
+
+    # Keep age-only eviction when just the configuration byte limit is exceeded.
+    over_node_limit = len(nodes) > MAX_SERVERS
+
+    def priority(row):
+        rank = 1
+        if over_node_limit:
+            status = current_probe(row).get("status")
+            if status == "failed" or (status is None and row["tcp_probe"]["status"] == "unreachable"):
+                rank = 0
+            elif status == "verified":
+                rank = 2
+        return rank, row["last_seen_at"], row["id"]
+
+    return sorted((row for row in nodes.values() if not row["present_in_latest_source"]), key=priority)
+
+
 def build_pool(snapshot, fetched_at, *, previous=None, seed=None, batches=(), vpn_prune=False, local_sweep=None):
     nodes, configs, processed = {}, {}, {}
     if previous:
@@ -223,16 +242,22 @@ def build_pool(snapshot, fetched_at, *, previous=None, seed=None, batches=(), vp
     expired = [key for key, row in nodes.items() if parse_utc(fetched_at) - parse_utc(row["last_seen_at"]) >= timedelta(days=7)]
     for key in expired:
         del nodes[key]
+
     def fits():
+        if len(nodes) > MAX_SERVERS:
+            return False
         paths = {r["config"]["path"] for r in nodes.values()}
-        return len(nodes) <= MAX_SERVERS and sum(len(configs[p]) for p in paths) <= MAX_CONFIG_TOTAL
+        return sum(len(configs[p]) for p in paths) <= MAX_CONFIG_TOTAL
+
     evicted = 0
-    for row in sorted((r for r in nodes.values() if not r["present_in_latest_source"]), key=lambda r: (r["last_seen_at"], r["id"])):
-        if fits():
-            break
-        del nodes[row["id"]]
-        evicted += 1
-    require(fits(), "Current source exceeds pool capacity")
+    if not fits():
+        for row in _eviction_order(nodes):
+            del nodes[row["id"]]
+            evicted += 1
+            if fits():
+                break
+        else:
+            raise MirrorError("Current source exceeds pool capacity")
     processed = {key: value for key, value in processed.items() if value >= utc_round(fetched_at) - 2}
     result.update(added=added, configs_changed=changed, config_bytes_reused=reused,
                   expired=len(expired), capacity_evicted=evicted, server_count=len(nodes),
