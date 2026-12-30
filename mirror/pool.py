@@ -198,17 +198,14 @@ def assemble(nodes, configs, processed, fetched_at, report=None):
 def _eviction_order(nodes):
     from .render_probe import current_probe
 
-    # Keep age-only eviction when just the configuration byte limit is exceeded.
-    over_node_limit = len(nodes) > MAX_SERVERS
-
     def priority(row):
-        rank = 1
-        if over_node_limit:
-            status = current_probe(row).get("status")
-            if status == "failed" or (status is None and row["tcp_probe"]["status"] == "unreachable"):
-                rank = 0
-            elif status == "verified":
-                rank = 2
+        status = current_probe(row).get("status")
+        if status == "failed" or (status is None and row["tcp_probe"]["status"] == "unreachable"):
+            rank = 0
+        elif status == "verified":
+            rank = 2
+        else:
+            rank = 1
         return rank, row["last_seen_at"], row["id"]
 
     return sorted((row for row in nodes.values() if not row["present_in_latest_source"]), key=priority)

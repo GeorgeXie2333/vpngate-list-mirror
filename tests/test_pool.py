@@ -115,12 +115,12 @@ class PoolTests(unittest.TestCase):
             limited = build_pool(current, at(2), previous=previous.files)
             self.assertEqual(survivor(limited)["ip"], "1.1.1.1")
 
-        # The byte limit alone still evicts the oldest record, even if a newer one failed.
+        # The byte limit alone must also evict the newer failed node first.
         config_bytes = sum(r["config"]["bytes"] for r in nodes(previous))
         current_bytes = nodes(build_pool(current, at(2)))[0]["config"]["bytes"]
         with patch("mirror.pool.MAX_CONFIG_TOTAL", config_bytes + current_bytes - 1):
             limited = build_pool(current, at(2), previous=previous.files)
-            self.assertEqual(survivor(limited)["ip"], "8.8.8.8")
+            self.assertEqual(survivor(limited)["ip"], "1.1.1.1")
 
     def test_targets_fail_closed_for_unknown_transport_or_address(self):
         config = parse_json(next(b for p,b in self.first.files.items() if p.startswith("pool/configs/")))["openvpn_config_base64"]
