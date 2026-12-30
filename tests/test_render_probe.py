@@ -36,9 +36,9 @@ def batch(row, instant, status, *, attempted=True, config=HASH):
 
 class RenderProbeTests(unittest.TestCase):
     def test_capacity_evicts_by_vpn_status_then_last_seen(self):
-        raw = source("8.8.8.8").files["data/vpngate.csv"]
         previous = None
         checks = []
+        sizes = {}
         # The freshest historical nodes failed, and the oldest passed.
         for hour, (name, outcomes) in enumerate((
             ("verified-old", ["verified"]), ("verified-new", ["verified"]),
@@ -46,10 +46,13 @@ class RenderProbeTests(unittest.TestCase):
             ("failed-old", ["failed", "failed"]), ("failed-new", ["failed", "failed"]),
             ("current", ["failed", "failed"]),
         )):
+            # Give every node a distinct configuration so the byte limit can act independently.
+            raw = source("8.8.8.8", extra=f"# {name}\n").files["data/vpngate.csv"]
             snapshot = build_snapshot(raw.replace(b"vpn-example,", name.encode() + b","))
             pool = build_pool(snapshot, timestamp(NOW + timedelta(hours=hour)), previous=previous)
             previous = pool.files
             row = next(r for r in nodes(pool) if r["present_in_latest_source"])
+            sizes[name] = row["config"]["bytes"]
             for minute, outcome in enumerate(outcomes):
                 checks.append(batch(row, NOW + timedelta(hours=7, minutes=minute), outcome,
                                     config=row["openvpn_config_sha256"]))
@@ -57,12 +60,14 @@ class RenderProbeTests(unittest.TestCase):
         order = ["failed-old", "failed-new", "unprobed", "unknown", "verified-old", "verified-new"]
         at = timestamp(NOW + timedelta(hours=8))
         for removed in range(len(order) + 1):
-            limit = len(order) + 1 - removed
-            with self.subTest(limit=limit), patch("mirror.pool.MAX_SERVERS", limit):
-                result = build_pool(snapshot, at, previous=previous, batches=checks)
-                self.assertEqual(result.report["capacity_evicted"], removed)
-                self.assertEqual({r["hostname"] for r in nodes(result)}, {"current", *order[removed:]})
-                verify_pool(result.index("a" * 40, at, at, RUN_URL), result.files)
+            kept = {"current", *order[removed:]}
+            limits = {"MAX_SERVERS": len(kept), "MAX_CONFIG_TOTAL": sum(sizes[name] for name in kept)}
+            for field, limit in limits.items():
+                with self.subTest(field=field, removed=removed), patch(f"mirror.pool.{field}", limit):
+                    result = build_pool(snapshot, at, previous=previous, batches=checks)
+                    self.assertEqual(result.report["capacity_evicted"], removed)
+                    self.assertEqual({r["hostname"] for r in nodes(result)}, kept)
+                    verify_pool(result.index("a" * 40, at, at, RUN_URL), result.files)
 
     def test_render_https_timing_round_trip(self):
         for milliseconds in (5000, 5001, 10000, 10001):

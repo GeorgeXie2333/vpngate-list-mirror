@@ -111,14 +111,16 @@ absence and valid failures in three consecutive 12-hour rounds. The
 upstream interrupts the pruning window while preserving the failure count
 for an unchanged configuration. Seven-day expiry and the 5,000-node cap still apply.
 
-If more than 5,000 nodes remain after merging and cleanup, the publisher evicts
-only nodes absent from the latest source response. It removes failed nodes first,
-then unprobed or unknown nodes, then VPN-verified nodes. The current configuration's
+After merging and cleanup, the pool can hold up to 5,000 nodes and 64 MiB of
+referenced config JSON, counting each file once. If either limit is exceeded,
+only nodes absent from the latest source response are eligible for eviction.
+The publisher removes failed nodes first, then unprobed or unknown nodes,
+then VPN-verified nodes. The current configuration's
 `vpn_probe.status` determines the group. Without a Render result, historical TCP
 `unreachable` counts as failed and all other TCP states fall in the middle group.
 Within each group, the oldest `last_seen_at` goes first, with ties broken by
-ascending node ID. If only the 64 MiB config limit is exceeded, the publisher
-uses the timestamp and node ID alone. The report counts both cases in `capacity_evicted`.
+ascending node ID. Eviction stops once both limits are satisfied. The report
+counts both cases in `capacity_evicted`.
 
 An operator-authorized ten-pass local sweep publishes its evidence as
 `local_vpn_probe`. The result includes the frozen snapshot SHA, attempt and
