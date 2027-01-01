@@ -106,7 +106,8 @@ function sweepMetadata(value) {
   return meta;
 }
 
-export async function dispatchRender(controller, env, {read = readBytes, fetcher = fetch, now = Date.now} = {}) {
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+export async function dispatchRender(controller, env, {read = readBytes, fetcher = fetch, now = Date.now, wait = sleep} = {}) {
   const millis = controller.scheduledTime;
   const repo = env.REPOSITORY, origin = new URL(env.RENDER_PROBE_URL);
   assert(/^[\w.-]+\/[\w.-]+$/.test(repo) && origin.protocol === "https:" &&
@@ -117,7 +118,7 @@ export async function dispatchRender(controller, env, {read = readBytes, fetcher
   let sweep;
   try { sweep = await sweepTask(repo, env.RESULTS, read, now(), millis, slot); }
   catch { console.warn("sweep_index_or_progress_unavailable"); }
-  if (sweep) return postJob(origin, env, sweep, now, fetcher);
+  if (sweep) return postJob(origin, env, sweep, now, fetcher, wait);
   // Extra ticks are reserved for an explicitly armed, time-limited sweep.
   if (Math.floor(millis / 60000) % 30 === 24) return {status: "sweep_idle", slot};
   // Do not reuse a stale branch pointer on the second wake-up. The plan
@@ -137,24 +138,42 @@ export async function dispatchRender(controller, env, {read = readBytes, fetcher
   if (env.RESULTS && await env.RESULTS.get(`complete/${slot}/${task.sha256}`).catch(() => null) === "1") {
     return {status: "render_complete", slot};
   }
-  return postJob(origin, env, {commit: index.data_commit, slot, task}, now, fetcher);
+  return postJob(origin, env, {commit: index.data_commit, slot, task}, now, fetcher, wait);
 }
 
-async function postJob(origin, env, job, now, fetcher) {
+async function postJob(origin, env, job, now, fetcher, wait) {
   const {slot} = job;
   const body = JSON.stringify(job);
+  const current = () => Math.floor(now() / 1800000) === slot &&
+    (!job.sweep || Math.floor(now() / 60000) - job.tick < 5);
   for (let attempt = 0; attempt < 2; attempt++) {
-    if (Math.floor(now() / 1800000) !== slot) return {status: "expired_slot", slot};
+    if (!current()) return {status: "expired_slot", slot};
+    let code = 0;
     try {
       const response = await fetcher(new URL("/v1/run", origin), {method: "POST", body, redirect: "manual",
         headers: {"Authorization": `Bearer ${env.RENDER_TRIGGER_TOKEN}`, "Content-Type": "application/json"},
         signal: AbortSignal.timeout(120000)});
-      await response.body?.cancel();
-      if (response.status === 202) return {status: job.sweep ? "sweep_accepted" : "render_accepted", slot};
-      if (response.status < 500 && response.status !== 429) return {status: "render_declined", slot, http_status: response.status};
-    } catch {
-      // A cold start or a lost response can be retried with the same slot.
+      code = response.status;
+      await response.body?.cancel().catch(() => {});
+    } catch { /* No response. Never log the authenticated request or its exception. */ }
+    if (code === 202) return {status: job.sweep ? "sweep_accepted" : "render_accepted", slot};
+    if (code && code < 500 && code !== 429) return {status: "render_declined", slot, http_status: code};
+    console.warn(JSON.stringify({status: "render_post_failed", slot, attempt: attempt + 1, http_status: code}));
+    if (!current()) return {status: "expired_slot", slot};
+    if (attempt) break;
+    // Two immediate POSTs can both fail before a sleeping instance starts.
+    // Only the immutable job is retried. Never forward its token to /healthz.
+    if (code !== 429) {
+      let health = 0;
+      try {
+        const response = await fetcher(new URL("/healthz", origin), {
+          method: "GET", redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(60000)});
+        health = response.status;
+        await response.body?.cancel().catch(() => {});
+      } catch { /* The last POST can still succeed after the delay. */ }
+      console.log(JSON.stringify({status: "render_recovery_health", slot, http_status: health}));
     }
+    await wait(code === 429 ? 60000 : 15000);
   }
   throw new Error("Render dispatch unavailable");
 }

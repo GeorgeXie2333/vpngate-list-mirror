@@ -16,6 +16,18 @@ using the same byte budget. A container restart can lose partial progress.
 Deploy the Render image before enabling this schedule. Roll back the schedule
 first. To update the dispatcher alone, deploy only `wrangler.render.jsonc`.
 
+After each pool publication in the upstream repository, Actions makes one
+anonymous GET to Render's `/healthz` with a 75-second timeout. An empty HTTP
+200 response indicates readiness. A failure produces a warning without
+affecting the published catalog. This check carries no trigger token and
+performs no VPN test. The Worker dispatches the job. If the first POST fails
+with a network error or HTTP 5xx, it checks readiness anonymously and waits
+15 seconds before retrying the same job. For HTTP 429 it only waits 60 seconds.
+Retries stop at the slot or sweep deadline. Authentication failures and
+redirects are final. Check `http_status` in `render_post_failed` and
+`render_recovery_health` (0 means no response), then correlate Render's
+`dispatch=started` with the next publication's `render_batches_applied`.
+
 ### One-time pool sweep
 
 Minutes 24 and 54 only do work during a sweep. To start one, a maintainer

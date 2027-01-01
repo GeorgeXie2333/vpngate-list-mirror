@@ -13,6 +13,14 @@
 未完成任务沿用该时段的流量预算续测。容器重启可能丢失部分进度。先部署 Render 镜像，再
 启用新定时器，回滚时顺序相反。单独升级探测调度只需部署 `wrangler.render.jsonc`。
 
+主仓库每次发布节点池后，Actions 从发布端匿名请求一次 Render 的 `/healthz`，
+等待最多 75 秒，只有 HTTP 200 且正文为空才表示服务已就绪。失败仅告警，不影响已发布的目录。
+该请求不带触发令牌，不执行 VPN 验证。派发仍由 Worker 负责。首次 POST 遇到网络错误或
+HTTP 5xx 时，Worker 匿名检查一次服务健康状态，等待 15 秒后再投递同一任务。HTTP 429
+时只等待 60 秒。超过时段或全扫时限即取消重试，拒绝认证或重定向时不重试。
+排查时查看 `render_post_failed` 和 `render_recovery_health` 的 `http_status`（0 表示无响应），
+再核对 Render 的 `dispatch=started` 和下一次发布的 `render_batches_applied`。
+
 ### 一次性全池探测
 
 第 24 和 54 分钟仅在全扫时执行探测。维护者将最新已发布的 `pool/latest.json`
