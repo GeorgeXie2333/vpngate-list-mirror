@@ -36,6 +36,18 @@ jobs:
           PROBE_RESULTS_URL: ${{ vars.PROBE_RESULTS_URL }}
           PROBE_READ_TOKEN: ${{ secrets.PROBE_READ_TOKEN }}
         run: python -m mirror sync
+      # Check the service from the publisher's network ahead of the Worker.
+      # This step has no credentials and cannot submit a job or a result.
+      - name: Check Render readiness after pool publication
+        if: github.repository == 'GeorgeXie2333/vpngate-list-mirror' && vars.POOL_ENABLED != 'false'
+        run: |
+          if result=$(curl --silent --show-error --connect-timeout 10 --max-time 75 \
+            --output /dev/null --write-out '%{http_code} %{size_download}' \
+            https://vpngate-render-probe.onrender.com/healthz) && [ "$result" = "200 0" ]; then
+            echo "Render ready for scheduled dispatch"
+          else
+            echo "::warning::Render health check failed ($result). Check the next scheduled dispatch."
+          fi
       - name: Report an incomplete workflow
         if: failure()
         run: echo 'Workflow failed. Inspect the failing stage and publication summary before assuming a snapshot was published. The latest successful fetch remains discoverable through latest.json.' >> "$GITHUB_STEP_SUMMARY"
